@@ -1,5 +1,12 @@
 # 更新记录
 
+## 1.0.4 — 2026-12-01
+
+- 按当前百炼北京端点 `/models` 清单和官方文档新增 6 个模型：Qwen4 Max、Qwen3.8 Flash、DeepSeek V4.1 Flash 1017、GLM-5.3 Prime、Kimi K3.1 Pro、MiniMax M3.1 Flash。
+- 保留原有 14 个模型 ID，合计 20 个模型、12 个图片输入声明；Qwen3.7 Plus 输出配置更新为 131,072。
+- 改为按 id 合并已有 llm-pi-ai / agent-default-model 条目，避免 insert 重复挂载；默认模型仍为 DeepSeek V4.1 Flash。
+- 新模型采用已核对的模态和长度；MiniMax M3.1 Flash 暂保留 65,536 的保守输出配置，GLM-5.3 Prime 和 MiniMax M3.1 Flash 不提供关闭思考开关。
+
 ## 1.0.3 Mac — 2026-10-29
 
 - 同步 [Windows v1.0.3（`11b9d9b`）](https://github.com/luoyouyu520/dsh-plugin-bailian/commit/11b9d9be15b0967d9aaf54bf217da93c1b1ae7a6) 的 14 个模型配置：7 个声明支持图片输入，Flash 使用 `deepseek-v4-flash-0731`，修正 Kimi/MiniMax 长度参数，GLM-5.3 使用上游默认思考。

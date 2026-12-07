@@ -57,14 +57,20 @@ function runBundle(packagePath, mode) {
   });
 }
 
-test("model catalog keeps the reviewed 14-model capabilities", () => {
+test("shared model catalog keeps current and legacy capabilities", () => {
   const patch = readFileSync(join(repo, "cordis.patch.yml"), "utf8");
-  const matches = [...patch.matchAll(/^ {14}- id: ([^\r\n]+)$/gm)];
+  const matches = [...patch.matchAll(/^ {10}- id: ([^\r\n]+)$/gm)];
   const models = new Map(matches.map((match, index) => [
     match[1],
-    patch.slice(match.index, matches[index + 1]?.index ?? patch.indexOf("\n    # ---", match.index)),
+    patch.slice(match.index, matches[index + 1]?.index ?? patch.indexOf("\n# ---", match.index)),
   ]));
   const expected = [
+    "qwen4-max",
+    "qwen3.8-flash",
+    "deepseek-v4.1-flash-1017",
+    "glm-5.3-prime",
+    "kimi-k3.1-pro",
+    "MiniMax/MiniMax-M3.1-Flash",
     "MiniMax-M2.5",
     "MiniMax/MiniMax-M3",
     "deepseek-v4-pro",
@@ -80,10 +86,16 @@ test("model catalog keeps the reviewed 14-model capabilities", () => {
     "qwen3.8-max",
     "qwen3.8-max-0902",
   ].sort();
+  assert.equal(matches.length, models.size, "model IDs must be unique");
   assert.deepEqual([...models.keys()].sort(), expected);
   assert.deepEqual(
     [...models].filter(([, block]) => /input:\s*\[text, image\]/.test(block)).map(([id]) => id).sort(),
     [
+      "qwen4-max",
+      "qwen3.8-flash",
+      "deepseek-v4.1-flash-1017",
+      "kimi-k3.1-pro",
+      "MiniMax/MiniMax-M3.1-Flash",
       "MiniMax/MiniMax-M3",
       "deepseek-v4.1-flash",
       "kimi-k2.6",

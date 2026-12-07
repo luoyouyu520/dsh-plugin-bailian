@@ -1,8 +1,8 @@
 {
   "name": "dsh-plugin-bailian",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
-  "description": "阿里云百炼 (DashScope) Windows / macOS 模型接入插件 — 14 个模型配置，7 个声明支持图片输入",
+  "description": "阿里云百炼 (DashScope) Windows / macOS 模型接入插件 — 20 个模型配置，12 个声明支持图片输入",
   "type": "module",
   "license": "MIT",
   "scripts": {

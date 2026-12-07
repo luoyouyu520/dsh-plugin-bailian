@@ -221,14 +221,23 @@ function backups(profile) {
     .map((entry) => join(profile, entry.name));
 }
 
-test("model catalog keeps the reviewed 14-model capabilities", () => {
+test("model catalog updates current models without duplicate adapters or lost legacy IDs", () => {
   const patch = readFileSync(join(repo, "cordis.patch.yml"), "utf8");
-  const matches = [...patch.matchAll(/^ {14}- id: ([^\r\n]+)$/gm)];
+  assert.doesNotMatch(patch, /^- insert:/m, "reuse existing base entries instead of mounting duplicates");
+  assert.equal([...patch.matchAll(/^- id: llm-pi-ai$/gm)].length, 1);
+  assert.equal([...patch.matchAll(/^- id: agent-default-model$/gm)].length, 1);
+  const matches = [...patch.matchAll(/^ {10}- id: ([^\r\n]+)$/gm)];
   const models = new Map(matches.map((match, index) => [
     match[1],
-    patch.slice(match.index, matches[index + 1]?.index ?? patch.indexOf("\n    # ---", match.index)),
+    patch.slice(match.index, matches[index + 1]?.index ?? patch.indexOf("\n# ---", match.index)),
   ]));
   const expected = [
+    "qwen4-max",
+    "qwen3.8-flash",
+    "deepseek-v4.1-flash-1017",
+    "glm-5.3-prime",
+    "kimi-k3.1-pro",
+    "MiniMax/MiniMax-M3.1-Flash",
     "MiniMax-M2.5",
     "MiniMax/MiniMax-M3",
     "deepseek-v4-pro",
@@ -244,10 +253,16 @@ test("model catalog keeps the reviewed 14-model capabilities", () => {
     "qwen3.8-max",
     "qwen3.8-max-0902",
   ].sort();
+  assert.equal(matches.length, models.size, "model IDs must be unique");
   assert.deepEqual([...models.keys()].sort(), expected);
   assert.deepEqual(
     [...models].filter(([, block]) => /input:\s*\[text, image\]/.test(block)).map(([id]) => id).sort(),
     [
+      "qwen4-max",
+      "qwen3.8-flash",
+      "deepseek-v4.1-flash-1017",
+      "kimi-k3.1-pro",
+      "MiniMax/MiniMax-M3.1-Flash",
       "MiniMax/MiniMax-M3",
       "deepseek-v4.1-flash",
       "kimi-k2.6",
@@ -261,6 +276,11 @@ test("model catalog keeps the reviewed 14-model capabilities", () => {
   assert.match(models.get("kimi-k3"), /contextWindow:\s*1048576\b[\s\S]*maxTokens:\s*1048576\b/);
   assert.match(models.get("MiniMax/MiniMax-M3"), /contextWindow:\s*1048576\b[\s\S]*input:\s*\[text, image\]/);
   assert.doesNotMatch(models.get("glm-5.3"), /^\s+off:/m);
+  assert.doesNotMatch(models.get("glm-5.3-prime"), /^\s+off:/m);
+  assert.doesNotMatch(models.get("MiniMax/MiniMax-M3.1-Flash"), /^\s+off:/m);
+  assert.match(models.get("qwen4-max"), /maxTokens:\s*131072\b/);
+  assert.match(models.get("deepseek-v4.1-flash-1017"), /maxTokens:\s*393216\b/);
+  assert.match(models.get("kimi-k3.1-pro"), /contextWindow:\s*1048576\b[\s\S]*maxTokens:\s*1048576\b/);
 });
 
 test("bundle helper registers idempotently, validates, and unregisters without collateral edits", (t) => {

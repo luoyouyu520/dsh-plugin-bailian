@@ -1,6 +1,6 @@
 # 阿里云百炼模型插件 · DeepSeek Harness（Windows / macOS）
 
-v1.0.3 提供 Windows 和 Mac 安装器，使用相同的 **14 个模型配置**，其中 **7 个声明支持图片输入**。零 npm 运行依赖。
+v1.0.4 提供 Windows 和 Mac 安装器，使用相同的 **20 个模型配置**，其中 **12 个声明支持图片输入**。模型目录核对日期为 2026-12-01。零 npm 运行依赖。
 
 ## 快速入口
 
@@ -13,7 +13,7 @@ v1.0.3 提供 Windows 和 Mac 安装器，使用相同的 **14 个模型配置**
 
 ## Windows 版
 
-Windows 安装包 v1.0.3，基于用户提供的 v1.0.2 更新。提供 DeepSeek / Qwen / GLM / Kimi / MiniMax 的 **14 个模型配置**，其中 **7 个声明支持图片输入**。零 npm 运行依赖。
+Windows 安装包 v1.0.4，模型目录核对日期：2026-12-01。提供 DeepSeek / Qwen / GLM / Kimi / MiniMax 的 **20 个模型配置**，其中 **12 个声明支持图片输入**。零 npm 运行依赖。
 
 ## 安装与升级
 
@@ -31,6 +31,9 @@ Windows 安装包 v1.0.3，基于用户提供的 v1.0.2 更新。提供 DeepSeek
 
 ## 这次更新解决什么
 
+- 新增 Qwen4 Max、Qwen3.8 Flash、DeepSeek V4.1 Flash 1017、GLM-5.3 Prime、Kimi K3.1 Pro、MiniMax M3.1 Flash，保留旧模型 ID。
+- 定向合并基础适配器，避免同名插件重复挂载；默认模型不变。
+
 - 保留 v1.0.2 的图片输入声明，避免支持图片的模型因缺少 `input` 而被 Harness 拦截。
 - 按官方文档补齐 MiniMax M3 图片输入、修正 Kimi 长度参数；GLM-5.3 使用上游默认思考，避免未选档位时被旧适配器错误关闭思考。
 - 兼容 Windows PowerShell 5.1，使用独立脚本修改 JSON，避免命令行引号问题。
@@ -41,10 +44,16 @@ Windows 安装包 v1.0.3，基于用户提供的 v1.0.2 更新。提供 DeepSeek
 
 ## 模型目录
 
-以下为**插件配置值**，保留上传包的 14 个模型 ID，并按 2026-10-28 的百炼官方文档修正已发现的能力和长度差异；不是对每个账号的可用性保证，也不代表本次做过极限长度实测。
+以下为**插件配置值**。2026-12-01 从本机配置的北京端点获取模型清单，并核对百炼官方文档；保留旧版 14 个 ID、补充 6 个新型号。列表可见不保证账号已开通每个模型的推理权限，也不代表已做极限长度实测。
 
 | 模型 ID | 上下文 / 最大输出 | 推理档位 | 图片输入 |
 |---|---|---|---|
+| `qwen4-max` | 1,000,000 / 131,072* | off / low / high / xhigh | 是 |
+| `qwen3.8-flash` | 1,000,000 / 131,072 | off / low / medium / xhigh | 是 |
+| `deepseek-v4.1-flash-1017` | 1,000,000 / 393,216 | off / low / high / max | 是 |
+| `glm-5.3-prime` | 1,048,576 / 131,072 | 上游默认（始终思考） | — |
+| `kimi-k3.1-pro` | 1,048,576 / 1,048,576 | off / low / medium / high / max | 是 |
+| `MiniMax/MiniMax-M3.1-Flash` | 1,000,000 / 65,536* | 上游默认（始终思考） | 是 |
 | `deepseek-v4-pro` | 1,000,000 / 384,000 | off / high / max | — |
 | `deepseek-v4-pro-0813` | 1,000,000 / 384,000 | off / high / max | — |
 | `deepseek-v4-flash-0731` | 1,000,000 / 384,000 | off / high / max | — |
@@ -52,15 +61,19 @@ Windows 安装包 v1.0.3，基于用户提供的 v1.0.2 更新。提供 DeepSeek
 | `qwen3.8-max` | 1,000,000 / 131,072 | off / low / medium / xhigh | 是 |
 | `qwen3.8-max-0902` | 1,000,000 / 131,072 | off / low / medium / xhigh | 是 |
 | `qwen3.7-max` | 1,000,000 / 131,072 | 上游默认 | — |
-| `qwen3.7-plus` | 1,000,000 / 65,536 | 上游默认 | 是 |
+| `qwen3.7-plus` | 1,000,000 / 131,072 | 上游默认 | 是 |
 | `glm-5.2` | 1,000,000 / 131,072 | off / high / max | — |
-| `glm-5.3` | 1,000,000 / 131,072 | 上游默认（始终思考） | — |
+| `glm-5.3` | 1,048,576 / 131,072 | 上游默认（始终思考） | — |
 | `kimi-k2.6` | 262,144 / 16,384 | 上游默认 | 是 |
 | `kimi-k3` | 1,048,576 / 1,048,576 | off / high / max | 是 |
 | `MiniMax-M2.5` | 196,608 / 32,768 | 上游默认 | — |
 | `MiniMax/MiniMax-M3` | 1,048,576 / 65,536* | 上游默认 | 是 |
 
-*MiniMax M3 官方页面未给出最大输出长度，65,536 是本插件保留的输出配置上限。修正依据：[Kimi K2.6](https://help.aliyun.com/zh/model-studio/kimi-k2-6)、[Kimi K3](https://help.aliyun.com/zh/model-studio/kimi-k3)、[MiniMax M3](https://help.aliyun.com/zh/model-studio/minimax-m3)、[GLM 思考模式](https://www.alibabacloud.com/help/en/model-studio/glm)。
+*Qwen4 Max 非思考输出上限为 131,072，思考模式允许 262,144；本插件使用两种模式均安全的 131,072。MiniMax M3 / M3.1 Flash 官方页面未给出最大输出长度，65,536 是本插件的保守输出配置上限。
+
+新增模型依据：[Qwen4 Max](https://help.aliyun.com/zh/model-studio/qwen4-max)、[文本与视觉模型](https://help.aliyun.com/zh/model-studio/text-generation-model)、[DeepSeek V4.1 Flash](https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash)、[Kimi K3.1 Pro](https://help.aliyun.com/zh/model-studio/kimi-k3-1-pro)、[MiniMax M3.1 Flash](https://help.aliyun.com/zh/model-studio/minimax-m3-1-flash)、[模型上架更新](https://help.aliyun.com/zh/model-studio/newly-released-models)。
+
+修正依据：[Kimi K2.6](https://help.aliyun.com/zh/model-studio/kimi-k2-6)、[Kimi K3](https://help.aliyun.com/zh/model-studio/kimi-k3)、[MiniMax M3](https://help.aliyun.com/zh/model-studio/minimax-m3)、[GLM 思考模式](https://www.alibabacloud.com/help/en/model-studio/glm)。
 
 `input: [text, image]` 只声明客户端可发送图片；收到图片后还需上游模型和账号支持。上传包附带过往识图说明，本次发行测试不把它当作重新完成的在线实测。
 
@@ -130,7 +143,7 @@ npm test
 
 使用 Node 内置测试，不安装依赖。Windows 上会启动实际的 Windows PowerShell 5.1，在临时 `DSH_HOME` 测试安装、重复安装、升级、卸载、预览和失败保护；所有凭据均为假值。发行包的实测环境和结果见 `TEST-REPORT.txt`。
 
-本次不发起收费模型推理请求；真实账号下的文本对话、图片识别、工具调用及推理档位仍需使用者验证。预发布 Harness 后续升级可能改变配置格式。
+本次核对了真实账号模型列表，并对 6 个新增模型做了带工具定义的最短流式请求（每次最大输出 1 token）：5 个返回 HTTP 200；MiniMax M3.1 Flash 返回“产品未开通”，需在百炼控制台开通后使用。这只验证请求被接受，不代表完整工具执行、图片识别、长文本或逐档推理实测。预发布 Harness 后续升级可能改变配置格式。
 
 ## 故障排查
 
@@ -142,7 +155,7 @@ npm test
 
 ## 分享方式
 
-直接转发发行版 `dsh-plugin-bailian-v1.0.3.zip` 即可，让对方完整解压、双击安装并输入自己的 Key。ZIP 内含安装脚本、说明、许可证和测试报告。
+直接转发发行版 `dsh-plugin-bailian-v1.0.4.zip` 即可，让对方完整解压、双击安装并输入自己的 Key。ZIP 内含安装脚本、说明、许可证和测试报告。
 
 若仓库设为私有，GitHub Release 链接需要相应访问权限；转发不含 Key 的 ZIP 不要求接收方有 GitHub 账号。
 

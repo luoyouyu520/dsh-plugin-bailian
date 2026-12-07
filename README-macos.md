@@ -1,6 +1,6 @@
 # 阿里云百炼模型插件 · DeepSeek Harness（Mac 版）
 
-Mac 安装包 **v1.0.3**，同步自 [Windows v1.0.3 更新（`11b9d9b`，2026-10-28）](https://github.com/luoyouyu520/dsh-plugin-bailian/commit/11b9d9be15b0967d9aaf54bf217da93c1b1ae7a6)。提供 DeepSeek / Qwen / GLM / Kimi / MiniMax 的 **14 个模型配置**，其中 **7 个声明支持图片输入**。零 npm 运行依赖。
+插件 **v1.0.4**，Windows 和 Mac 共享 **20 个模型配置**，其中 **12 个声明支持图片输入**。模型目录核对日期为 2026-12-01，Mac 安装器沿用 v1.0.3。零 npm 运行依赖。
 
 ## 安装与升级
 
@@ -29,7 +29,7 @@ DSH_NODE="/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-
 
 ## 本次 Mac 更新
 
-- 同步 Windows v1.0.3 的模型 ID、图片输入声明、Kimi 长度参数和 GLM-5.3 思考设置。
+- 共享 v1.0.4 模型目录：新增 Qwen4 Max、Qwen3.8 Flash、DeepSeek 1017、GLM Prime、Kimi K3.1 Pro、MiniMax M3.1 Flash，保留旧模型 ID。
 - 密钥通过标准输入传给辅助进程，避免出现在辅助进程的命令行参数中；凭据先校验再原子替换。
 - 安装前检查源码包和 profile，预览零写入，升级备份旧插件，安装失败恢复配置、凭据和插件。
 - 安装目录包含完整安装脚本，支持从该目录再次升级或卸载；重复安装不会重复注册 bundle。
@@ -37,28 +37,9 @@ DSH_NODE="/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-
 
 ## 模型目录
 
-以下为与 Windows v1.0.3 同步的**插件配置值**，不代表本次 Mac 更新已逐个完成在线推理或极限长度测试。
+模型 ID、长度、推理档位和图片输入能力统一见 [共享模型目录](README.md#模型目录)，避免两份表格不同步。MiniMax M3.1 Flash 需账号在百炼控制台开通；逐模型兼容性范围见 [Windows 验证记录](TEST-REPORT.txt)。
 
-| 模型 ID | 上下文 / 最大输出 | 推理档位 | 图片输入 |
-|---|---|---|---|
-| `deepseek-v4-pro` | 1,000,000 / 384,000 | off / high / max | — |
-| `deepseek-v4-pro-0813` | 1,000,000 / 384,000 | off / high / max | — |
-| `deepseek-v4-flash-0731` | 1,000,000 / 384,000 | off / high / max | — |
-| `deepseek-v4.1-flash` | 1,000,000 / 384,000 | off / high / max | 是 |
-| `qwen3.8-max` | 1,000,000 / 131,072 | off / low / medium / xhigh | 是 |
-| `qwen3.8-max-0902` | 1,000,000 / 131,072 | off / low / medium / xhigh | 是 |
-| `qwen3.7-max` | 1,000,000 / 131,072 | 上游默认 | — |
-| `qwen3.7-plus` | 1,000,000 / 65,536 | 上游默认 | 是 |
-| `glm-5.2` | 1,000,000 / 131,072 | off / high / max | — |
-| `glm-5.3` | 1,000,000 / 131,072 | 上游默认（始终思考） | — |
-| `kimi-k2.6` | 262,144 / 16,384 | 上游默认 | 是 |
-| `kimi-k3` | 1,048,576 / 1,048,576 | off / high / max | 是 |
-| `MiniMax-M2.5` | 196,608 / 32,768 | 上游默认 | — |
-| `MiniMax/MiniMax-M3` | 1,048,576 / 65,536* | 上游默认 | 是 |
-
-*MiniMax M3 的 65,536 为上游插件保留的输出配置上限。Windows 更新引用的修正依据：[Kimi K2.6](https://help.aliyun.com/zh/model-studio/kimi-k2-6)、[Kimi K3](https://help.aliyun.com/zh/model-studio/kimi-k3)、[MiniMax M3](https://help.aliyun.com/zh/model-studio/minimax-m3)、[GLM 思考模式](https://www.alibabacloud.com/help/en/model-studio/glm)。
-
-`input: [text, image]` 声明 Harness 可以发送图片，实际可用性还需模型和账号支持。真实文本对话、图片识别、工具调用和推理档位需使用对应账号验证。
+`input: [text, image]` 声明 Harness 可以发送图片，实际可用性还需模型和账号支持。本次更新在 Windows 验证，Mac 安装器历史测试见 [v1.0.3 Mac 测试报告](TEST-REPORT-macos.txt)。
 
 ## API Key
 
