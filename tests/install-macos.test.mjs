@@ -21,6 +21,7 @@ const repo = fileURLToPath(new URL("..", import.meta.url));
 const bundleName = "dsh-plugin-bailian";
 const requiredFiles = [
   "package.json", "cordis.patch.yml", "install.sh", "write-credential.mjs", "bundle-register.mjs",
+  "index.mjs", "catalog.mjs", "client.js",
 ];
 const publicFiles = [...requiredFiles, "README.md", "LICENSE", "CHANGELOG.md", "TEST-REPORT.txt", "install.command"];
 const key1 = "sk-macos-install-test-1234567890";

@@ -127,7 +127,7 @@ main() {
   for file in "$PKG_JSON" "$PATCH_YML"; do
     [ -f "$file" ] || fail "缺少 profile 文件：$file"
   done
-  for file in package.json cordis.patch.yml install.sh write-credential.mjs bundle-register.mjs; do
+  for file in package.json cordis.patch.yml install.sh write-credential.mjs bundle-register.mjs index.mjs catalog.mjs client.js; do
     [ -f "$SCRIPT_DIR/$file" ] && [ -s "$SCRIPT_DIR/$file" ] || fail "安装包不完整：$file"
   done
   find_node
@@ -214,7 +214,7 @@ main() {
   # 先暂存全部源文件，支持从安装目录重跑，也清理旧版本遗留文件。
   if [ "$MODE" = install ]; then
     mkdir "$BACKUP_DIR/new-plugin"
-    for file in package.json cordis.patch.yml README.md README-macos.md LICENSE CHANGELOG.md TEST-REPORT.txt TEST-REPORT-macos.txt install.sh install.command write-credential.mjs bundle-register.mjs; do
+    for file in package.json cordis.patch.yml README.md README-macos.md LICENSE CHANGELOG.md TEST-REPORT.txt TEST-REPORT-macos.txt install.sh install.command write-credential.mjs bundle-register.mjs index.mjs catalog.mjs client.js; do
       if [ -f "$SCRIPT_DIR/$file" ]; then
         cp -p "$SCRIPT_DIR/$file" "$BACKUP_DIR/new-plugin/$file"
       fi
@@ -244,7 +244,7 @@ main() {
       credential
     fi
     bundle register
-    info '安装完成：14 个模型配置，其中 7 个声明支持图片输入。'
+    info '安装完成。可在插件设置中更新百炼官方模型目录。'
   fi
   TRANSACTION=0
   info '完全退出 Harness（Cmd+Q）再重新打开后生效。'

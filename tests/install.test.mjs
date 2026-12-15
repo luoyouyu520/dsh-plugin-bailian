@@ -29,6 +29,9 @@ const pluginFiles = [
   "install.ps1",
   "write-credential.mjs",
   "bundle-register.mjs",
+  "index.mjs",
+  "catalog.mjs",
+  "client.js",
 ];
 const key1 = "sk-install-test-1234567890";
 const key2 = "sk-install-test-0987654321";
@@ -223,7 +226,8 @@ function backups(profile) {
 
 test("model catalog updates current models without duplicate adapters or lost legacy IDs", () => {
   const patch = readFileSync(join(repo, "cordis.patch.yml"), "utf8");
-  assert.doesNotMatch(patch, /^- insert:/m, "reuse existing base entries instead of mounting duplicates");
+  assert.equal([...patch.matchAll(/^    - id: bailian-catalog$/gm)].length, 1);
+  assert.doesNotMatch(patch, /^    - id: (?:llm-pi-ai|agent-default-model)$/m, "reuse base adapters");
   assert.equal([...patch.matchAll(/^- id: llm-pi-ai$/gm)].length, 1);
   assert.equal([...patch.matchAll(/^- id: agent-default-model$/gm)].length, 1);
   const matches = [...patch.matchAll(/^ {10}- id: ([^\r\n]+)$/gm)];

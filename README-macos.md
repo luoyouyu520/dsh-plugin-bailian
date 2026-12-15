@@ -1,6 +1,6 @@
 # 阿里云百炼模型插件 · DeepSeek Harness（Mac 版）
 
-插件 **v1.0.4**，Windows 和 Mac 共享 **20 个模型配置**，其中 **12 个声明支持图片输入**。模型目录核对日期为 2026-12-01，Mac 安装器沿用 v1.0.3。零 npm 运行依赖。
+插件 **v1.1.0**，需要 **Harness 0.3.0-rc.2 或兼容的 0.3 版本**。Windows 和 Mac 共享 **20 个内置模型配置**，支持在插件设置中一键同步官方模型目录。零新增 npm 运行依赖。
 
 ## 安装与升级
 
@@ -29,6 +29,7 @@ DSH_NODE="/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-
 
 ## 本次 Mac 更新
 
+- 在 **插件 → dsh-plugin-bailian → 配置** 中填写北京业务空间 ID，点击 **更新模型目录**。同步名称、图片能力和长度，复用已配置的 Key；[完整操作与边界](README.md#一键更新官方模型目录)。
 - 共享 v1.0.4 模型目录：新增 Qwen4 Max、Qwen3.8 Flash、DeepSeek 1017、GLM Prime、Kimi K3.1 Pro、MiniMax M3.1 Flash，保留旧模型 ID。
 - 密钥通过标准输入传给辅助进程，避免出现在辅助进程的命令行参数中；凭据先校验再原子替换。
 - 安装前检查源码包和 profile，预览零写入，升级备份旧插件，安装失败恢复配置、凭据和插件。

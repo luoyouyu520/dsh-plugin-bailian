@@ -95,7 +95,7 @@ try {
     foreach ($file in @($PkgJson, $PatchYml)) {
         if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "DSH profile file not found: $file. Start DSH once first." }
     }
-    foreach ($file in @('cordis.patch.yml', 'package.json', 'write-credential.mjs', 'bundle-register.mjs')) {
+    foreach ($file in @('cordis.patch.yml', 'package.json', 'write-credential.mjs', 'bundle-register.mjs', 'index.mjs', 'catalog.mjs', 'client.js')) {
         if (-not (Test-Path -LiteralPath (Join-Path $ScriptDir $file) -PathType Leaf)) { throw "Incomplete package: $file" }
     }
     $sourcePackage = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $ScriptDir 'package.json') | ConvertFrom-Json
@@ -172,7 +172,7 @@ try {
                 Remove-Item -LiteralPath $Dest -Recurse -Force
             }
             New-Item -ItemType Directory -Path $Dest -Force | Out-Null
-            foreach ($file in @('package.json', 'cordis.patch.yml', 'README.md', 'LICENSE', 'CHANGELOG.md', 'TEST-REPORT.txt', 'install.ps1', 'install.bat', 'write-credential.mjs', 'bundle-register.mjs')) {
+            foreach ($file in @('package.json', 'cordis.patch.yml', 'README.md', 'LICENSE', 'CHANGELOG.md', 'TEST-REPORT.txt', 'install.ps1', 'install.bat', 'write-credential.mjs', 'bundle-register.mjs', 'index.mjs', 'catalog.mjs', 'client.js')) {
                 $source = Join-Path $ScriptDir $file
                 if ((Test-Path -LiteralPath $source) -and ([IO.Path]::GetFullPath($source) -ne [IO.Path]::GetFullPath((Join-Path $Dest $file)))) {
                     Copy-Item -LiteralPath $source -Destination (Join-Path $Dest $file) -Force

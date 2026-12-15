@@ -210,6 +210,11 @@
 # ---------------------------------------------------------------------
 # 默认模型 → 百炼
 # ---------------------------------------------------------------------
+- insert:
+    - id: bailian-catalog
+      name: dsh-plugin-bailian
+      config: {}
+
 - id: agent-default-model
   name: '@deepseek-ai/dsh-agent-default-model'
   config:
