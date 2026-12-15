@@ -1,19 +1,23 @@
 # 阿里云百炼模型插件 · DeepSeek Harness（Windows / macOS）
 
-v1.1.0 提供 Windows 和 Mac 安装器，内置 **20 个模型配置**，支持在插件设置中一键同步百炼官方模型目录。需要 **Harness 0.3.0-rc.2 或兼容的 0.3 版本**，零新增 npm 运行依赖。
+v1.1.1 提供 Windows 和 Mac 安装器，内置 **20 个模型配置**，支持在插件设置中一键同步百炼官方模型目录。需要 **Harness 0.3.0-rc.2 或兼容的 0.3 版本**，零新增 npm 运行依赖。
 
 ## 快速入口
+
+[下载 v1.1.1 安装包（Windows / macOS）](https://github.com/luoyouyu520/dsh-plugin-bailian/releases/download/v1.1.1/dsh-plugin-bailian-v1.1.1.zip) · [更新说明与校验文件](https://github.com/luoyouyu520/dsh-plugin-bailian/releases/tag/v1.1.1)
+
+若旧版在 Mac 上提示“没有正确的访问权限”，请将新版完整解压到新文件夹，避免混用旧版脚本。
 
 | 平台 | 安装入口 | 使用说明与测试报告 |
 |---|---|---|
 | Windows | 完整解压后双击 `install.bat` | [下方 Windows 安装说明](#安装与升级) · [Windows 测试报告](TEST-REPORT.txt) |
-| Mac | 完整解压后双击 `install.command`，或终端运行 `./install.sh` | [Mac 安装说明](README-macos.md) · [Mac 测试报告](TEST-REPORT-macos.txt) |
+| Mac | 完整解压后双击 `install.command`，或终端运行 `/bin/bash ./install.sh` | [Mac 安装说明](README-macos.md) · [Mac 测试报告](TEST-REPORT-macos.txt) |
 
 两个版本都由接收者输入自己的百炼 API Key。下文保留 Windows 版使用说明；Mac 的命令、Node 自动发现与 Cmd+Q 重启步骤见 [Mac 安装说明](README-macos.md)。
 
 ## Windows 版
 
-Windows 安装包 v1.1.0。内置目录核对日期：2026-12-01，包含 DeepSeek / Qwen / GLM / Kimi / MiniMax 的 **20 个模型配置**，其中 **12 个声明支持图片输入**；在线目录可从插件设置随时更新。
+Windows 安装包 v1.1.1。内置目录核对日期：2026-12-01，包含 DeepSeek / Qwen / GLM / Kimi / MiniMax 的 **20 个模型配置**，其中 **12 个声明支持图片输入**；在线目录可从插件设置随时更新。
 
 ## 安装与升级
 
@@ -171,7 +175,7 @@ v1.1.0 在隔离的 Harness 0.3.0-rc.2 中实测设置按钮：成功导入官�
 
 ## 分享方式
 
-直接转发发行版 `dsh-plugin-bailian-v1.1.0.zip` 即可，让对方完整解压、双击安装并输入自己的 Key。ZIP 内含安装脚本、说明、许可证和测试报告。
+直接转发发行版 `dsh-plugin-bailian-v1.1.1.zip` 即可，让对方完整解压、双击安装并输入自己的 Key。ZIP 内含安装脚本、说明、许可证和测试报告。
 
 若仓库设为私有，GitHub Release 链接需要相应访问权限；转发不含 Key 的 ZIP 不要求接收方有 GitHub 账号。
 

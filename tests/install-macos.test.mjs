@@ -2,13 +2,18 @@ import assert from "node:assert/strict";
 import {
   chmodSync,
   copyFileSync,
+  cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
+  readlinkSync,
+  renameSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -75,6 +80,20 @@ function seedProfile(home, { profile = "desktop", credentials, oldPlugin = false
   return dir;
 }
 
+function seedLinkedProfile(home) {
+  const profile = seedProfile(home, { oldPlugin: true });
+  const link = join(profile, "node_modules", bundleName);
+  const target = join(profile, "plugins", bundleName);
+  mkdirSync(dirname(target));
+  renameSync(link, target);
+  symlinkSync(`../plugins/${bundleName}`, link, "dir");
+  const json = profileJson();
+  json.dependencies[bundleName] = `file:./plugins/${bundleName}`;
+  json.dsh.profile.bundles.push(bundleName);
+  writeJson(join(profile, "package.json"), json);
+  return { profile, link, target, json };
+}
+
 function output(result) {
   return `${result.stdout || ""}\n${result.stderr || ""}`;
 }
@@ -110,6 +129,8 @@ function snapshotTree(root) {
       if (entry.isDirectory()) {
         snapshot.push([name, "dir"]);
         visit(path);
+      } else if (entry.isSymbolicLink()) {
+        snapshot.push([name, "link", readlinkSync(path)]);
       } else {
         snapshot.push([name, "file", statSync(path).mode & 0o777, readFileSync(path).toString("base64")]);
       }
@@ -130,6 +151,24 @@ test("Mac installer is valid in the system Bash (3.2 on macOS)", bashTest, () =>
   assertSuccess(version, "Bash version");
   if (process.platform === "darwin") assert.match(version.stdout, /^3\.2\./);
   assertSuccess(spawnSync("/bin/bash", ["-n", join(repo, "install.sh")], { encoding: "utf8" }), "Bash syntax");
+});
+
+test("Mac install.command runs directly when install.sh lacks execute permission", bashTest, (t) => {
+  const root = temporary(t);
+  const plugin = copyPlugin(root);
+  const home = join(root, "home");
+  seedProfile(home);
+  chmodSync(join(plugin, "install.sh"), 0o644);
+  const before = snapshotTree(root);
+  const result = spawnSync(join(plugin, "install.command"), ["--dry-run"], {
+    cwd: root,
+    encoding: "utf8",
+    env: { HOME: root, PATH: "/usr/bin:/bin:/usr/sbin:/sbin", DSH_HOME: home, DSH_NODE: process.execPath },
+    timeout: 30_000,
+  });
+  assertSuccess(result, "launch install.command");
+  assert.match(output(result), /\[dry-run\]/);
+  assert.deepEqual(snapshotTree(root), before, "launcher dry-run changed files or permissions");
 });
 
 test("Mac install upgrades, reruns from its installed copy, and uninstalls without changing user settings", bashTest, (t) => {
@@ -191,6 +230,91 @@ test("Mac install upgrades, reruns from its installed copy, and uninstalls witho
   assert.deepEqual(removedJson.untouched, { nested: true });
   assert.equal(readFileSync(join(home, ".credentials.yaml"), "utf8"), repeatedCreds);
   assert.equal(readFileSync(join(profile, "cordis.patch.yml"), "utf8"), userPatch);
+  assert.equal(existsSync(join(profile, ".bailian-install.lock")), false);
+});
+
+test("Mac upgrade and uninstall preserve backups for a profile-local linked plugin", bashTest, (t) => {
+  const root = temporary(t);
+  const plugin = copyPlugin(root);
+  const home = join(root, "DSH home 中文");
+  const { profile, link, target, json } = seedLinkedProfile(home);
+  const oldPlugin = snapshotTree(target);
+  const pkg = join(profile, "package.json");
+
+  assertSuccess(runInstall(plugin, home), "upgrade linked plugin");
+  assert.equal(readlinkSync(link), `../plugins/${bundleName}`);
+  assert.deepEqual(JSON.parse(readFileSync(pkg, "utf8")), json);
+  for (const file of requiredFiles) {
+    assert.deepEqual(readFileSync(join(link, file)), readFileSync(join(plugin, file)), `incorrect installed ${file}`);
+  }
+  assert.equal(existsSync(join(target, "old-only.txt")), false);
+  const [upgradeBackup] = backups(profile);
+  assert.ok(upgradeBackup, "upgrade backup missing");
+  assert.deepEqual(snapshotTree(join(upgradeBackup, "plugin")), oldPlugin);
+  const upgraded = snapshotTree(target);
+
+  assertSuccess(runInstall(link, home, ["--uninstall"]), "uninstall from linked copy");
+  assert.equal(lstatSync(link, { throwIfNoEntry: false }), undefined, "dangling link after uninstall");
+  assert.equal(existsSync(target), false);
+  assert.deepEqual(JSON.parse(readFileSync(pkg, "utf8")), profileJson());
+  assert.deepEqual(snapshotTree(join(upgradeBackup, "plugin")), oldPlugin);
+  const uninstallBackup = backups(profile).find((backup) => backup !== upgradeBackup);
+  assert.ok(uninstallBackup, "uninstall backup missing");
+  assert.deepEqual(snapshotTree(join(uninstallBackup, "plugin")), upgraded);
+});
+
+test("Mac installer refuses untrusted plugin links without modifying files", bashTest, (t) => {
+  const root = temporary(t);
+  const plugin = copyPlugin(root);
+  for (const scenario of ["external", "linked-parent", "linked-target", "wrong-dependency", "wrong-name", "linked-manifest"]) {
+    const dir = join(root, scenario);
+    const home = join(dir, "home");
+    const { profile, link, target, json } = seedLinkedProfile(home);
+    const outside = join(dir, "outside");
+    if (scenario === "external") {
+      rmSync(link);
+      cpSync(target, outside, { recursive: true });
+      symlinkSync(outside, link, "dir");
+    } else if (scenario === "wrong-dependency") {
+      json.dependencies[bundleName] = `file:./node_modules/${bundleName}`;
+      writeJson(join(profile, "package.json"), json);
+    } else if (scenario === "wrong-name") {
+      writeJson(join(target, "package.json"), { name: "another-plugin" });
+    } else if (scenario === "linked-manifest") {
+      const manifest = join(target, "package.json");
+      renameSync(manifest, outside);
+      symlinkSync(outside, manifest, "file");
+    } else {
+      const path = scenario === "linked-parent" ? dirname(target) : target;
+      renameSync(path, outside);
+      symlinkSync(outside, path, "dir");
+    }
+    const before = snapshotTree(dir);
+    for (const args of [[], ["--uninstall"]]) {
+      const result = runInstall(plugin, home, args);
+      assert.equal(result.error, undefined);
+      assert.notEqual(result.status, 0, `accepted ${scenario} link: ${output(result)}`);
+      assert.deepEqual(snapshotTree(dir), before, `changed files for ${scenario} link`);
+    }
+  }
+});
+
+test("Mac failed registration restores a linked plugin and its original dependency", bashTest, (t) => {
+  const root = temporary(t);
+  const plugin = copyPlugin(root);
+  const home = join(root, "home");
+  const { profile, link, target } = seedLinkedProfile(home);
+  const before = snapshotTree(target);
+  const pkg = join(profile, "package.json");
+  const original = readFileSync(pkg);
+  const helper = join(plugin, "bundle-register.mjs");
+  writeFileSync(helper, readFileSync(helper, "utf8") + '\nif (mode === "register") process.exit(7);\n');
+
+  const result = runInstall(plugin, home);
+  assert.equal(result.status, 7, output(result));
+  assert.equal(readlinkSync(link), `../plugins/${bundleName}`);
+  assert.deepEqual(readFileSync(pkg), original);
+  assert.deepEqual(snapshotTree(target), before);
   assert.equal(existsSync(join(profile, ".bailian-install.lock")), false);
 });
 

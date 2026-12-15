@@ -54,7 +54,7 @@ find_node() {
 }
 
 bundle() {
-  PKG_JSON="$PKG_JSON" BUNDLE_NAME="$BUNDLE_NAME" "$NODE_BIN" "$SCRIPT_DIR/bundle-register.mjs" "$1"
+  PKG_JSON="$PKG_JSON" BUNDLE_NAME="$BUNDLE_NAME" "$NODE_BIN" "$SCRIPT_DIR/bundle-register.mjs" "$1" "$PLUGIN_ROOT"
 }
 
 credential() {
@@ -83,6 +83,9 @@ on_exit() {
     fi
     if [ "$PLUGIN_MOVED" = 1 ]; then
       cp -pR "$BACKUP_DIR/plugin" "$DEST" || info "恢复旧插件失败，请从 $BACKUP_DIR 手动恢复。" >&2
+      if [ "$PLUGIN_ROOT" = plugins ] && [ ! -L "$MODULE_ENTRY" ]; then
+        ln -s "../plugins/$BUNDLE_NAME" "$MODULE_ENTRY" || info '恢复插件链接失败。' >&2
+      fi
     fi
     if [ "$HAD_NODE_MODULES" = 0 ]; then
       rmdir "$PROFILE_DIR/node_modules" 2>/dev/null || true
@@ -117,12 +120,21 @@ main() {
   PKG_JSON="$PROFILE_DIR/package.json"
   PATCH_YML="$PROFILE_DIR/cordis.patch.yml"
   CREDS_FILE="$DSH_HOME_DIR/.credentials.yaml"
-  DEST="$PROFILE_DIR/node_modules/$BUNDLE_NAME"
+  MODULE_ENTRY="$PROFILE_DIR/node_modules/$BUNDLE_NAME"
   LOCK_DIR="$PROFILE_DIR/.bailian-install.lock"
 
-  for file in "$PROFILE_DIR" "$PKG_JSON" "$PATCH_YML" "$PROFILE_DIR/node_modules" "$DEST" "$CREDS_FILE"; do
+  for file in "$PROFILE_DIR" "$PKG_JSON" "$PATCH_YML" "$PROFILE_DIR/node_modules" "$CREDS_FILE"; do
     assert_no_link "$file"
   done
+  # 部分 Harness 安装把插件放在 profile/plugins 下。只操作固定路径，
+  # 由 bundle validate 核对链接、依赖和旧插件，不从链接内容拼接写入路径。
+  PLUGIN_ROOT=node_modules
+  if [ -L "$MODULE_ENTRY" ]; then
+    PLUGIN_ROOT=plugins
+    assert_no_link "$PROFILE_DIR/plugins"
+  fi
+  DEST="$PROFILE_DIR/$PLUGIN_ROOT/$BUNDLE_NAME"
+  assert_no_link "$DEST"
   [ -d "$PROFILE_DIR" ] || fail "找不到 DSH profile：${PROFILE_DIR}。请先启动过一次 Harness。"
   for file in "$PKG_JSON" "$PATCH_YML"; do
     [ -f "$file" ] || fail "缺少 profile 文件：$file"
@@ -142,6 +154,7 @@ main() {
   bundle validate
   info "DSH profile：$PROFILE_DIR"
   info "插件：$BUNDLE_NAME $app_version"
+  info "安装目录：$DEST"
   info "Node：$NODE_BIN"
   if [ "$DRY_RUN" = 1 ]; then
     info "[dry-run] 校验通过，将执行 ${MODE}；未写文件、未联网。"
@@ -223,12 +236,17 @@ main() {
     if [ -f "$BACKUP_DIR/new-plugin/install.command" ]; then chmod 755 "$BACKUP_DIR/new-plugin/install.command"; fi
   fi
 
+  # 输入密钥和联网验证期间，原安装目录可能已经发生变化。
+  assert_no_link "$PROFILE_DIR/$PLUGIN_ROOT"
+  assert_no_link "$DEST"
+  if [ "$PLUGIN_ROOT" = plugins ]; then bundle validate; fi
   TRANSACTION=1
   if [ "$MODE" = uninstall ]; then
     bundle unregister
     if [ -d "$DEST" ]; then
       mv "$DEST" "$BACKUP_DIR/plugin"
       PLUGIN_MOVED=1
+      if [ "$PLUGIN_ROOT" = plugins ]; then unlink "$MODULE_ENTRY"; fi
     fi
     info '卸载完成，已有凭据已保留。'
   else

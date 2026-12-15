@@ -1,3 +1,19 @@
+dsh-plugin-bailian v1.1.1 macOS 测试报告
+2026-12-15
+
+在 macOS 上使用系统 Bash 3.2 和 Node 24 运行 npm test。共 33 项，25 项通过，0 项失败。8 项 Windows PowerShell 5.1 集成测试按平台跳过。
+其中 macOS 安装器测试 14 项全部通过。可运行 node --test tests/install-macos.test.mjs 单独复测。
+
+本次重点验证
+- 从含空格及中文的路径直接运行 install.command --dry-run，子脚本 install.sh 无执行位时仍可预览。
+- 用临时 profile 模拟通过同一 profile 内相对链接加载的旧插件，验证升级、卸载、备份、依赖保留和注册失败回滚。
+- 拒绝指向外部目录、父目录或目标为链接、配置依赖不符、包名不符或 package.json 为链接的情形。
+- 验证普通目录安装、重复安装、卸载、凭据保护、并发锁及查找 Harness 内置 Node。
+
+本次测试使用临时目录及测试凭据。未执行在线模型推理，也未在 Windows 上重跑安装器。
+以下为旧版本的历史记录。
+
+============================================================
 dsh-plugin-bailian v1.0.3 macOS 测试报告
 测试日期：2026-10-29（Asia/Shanghai）
 上游版本：Windows v1.0.3，commit 11b9d9be15b0967d9aaf54bf217da93c1b1ae7a6

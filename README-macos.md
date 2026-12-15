@@ -1,18 +1,18 @@
 # 阿里云百炼模型插件 · DeepSeek Harness（Mac 版）
 
-插件 **v1.1.0**，需要 **Harness 0.3.0-rc.2 或兼容的 0.3 版本**。Windows 和 Mac 共享 **20 个内置模型配置**，支持在插件设置中一键同步官方模型目录。零新增 npm 运行依赖。
+插件 **v1.1.1**，需要 **Harness 0.3.0-rc.2 或兼容的 0.3 版本**。Windows 和 Mac 共享 **20 个内置模型配置**，支持在插件设置中一键同步官方模型目录。零新增 npm 运行依赖。
 
 ## 安装与升级
 
 1. 先安装、启动过一次 DeepSeek Harness，再用 **Cmd+Q 完全退出**应用。
-2. 把 Mac 发行版 ZIP **完整解压**，进入 `dsh-plugin-bailian` 文件夹。
+2. 把 [v1.1.1 安装包](https://github.com/luoyouyu520/dsh-plugin-bailian/releases/download/v1.1.1/dsh-plugin-bailian-v1.1.1.zip) **完整解压到新文件夹**，进入 `dsh-plugin-bailian` 文件夹。
 3. 双击 **`install.command`**，粘贴你自己的阿里云百炼 API Key。终端输入不回显；已有凭据时直接回车即可保留。
 4. 重新打开 Harness，在模型选择器中选择「阿里云百炼 (DashScope)」。
 
 也可以在终端进入解压目录后运行：
 
 ```bash
-./install.sh
+/bin/bash ./install.sh
 ```
 
 升级运行同一个脚本。安装器会备份原插件文件、profile 配置，以及本次需要修改的已有凭据；安装失败会自动回滚。无需管理员权限。安装器兼容 macOS 自带 **Bash 3.2**，需要 **Node 18+**：先尝试 `DSH_NODE` 指定路径，再尝试系统 Node，最后定位 `/Applications`、`~/Applications` 和 Spotlight 中 Harness 自带的运行时。
@@ -27,7 +27,12 @@ DSH_NODE="/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-
 
 本包端点为 `https://dashscope.aliyuncs.com/compatible-mode/v1`，对应中国内地（北京）。请使用该地域可用的百炼 Key；其他地域需使用对应的端点。模型权限、配额和费用由百炼账号决定。
 
-## 本次 Mac 更新
+## v1.1.1 修复
+
+- 安装包保留两份 Mac 脚本的执行权限和 LF 换行。`install.command` 使用系统 Bash 调用 `install.sh`，后者即使丢失执行权限也可以运行。
+- 支持升级及卸载通过相对链接加载的同一 profile 内的插件。仅接受经过路径、依赖和插件名称校验的链接。
+
+## 插件功能
 
 - 在 **插件 → dsh-plugin-bailian → 配置** 中填写北京业务空间 ID，点击 **更新模型目录**。同步名称、图片能力和长度，复用已配置的 Key；[完整操作与边界](README.md#一键更新官方模型目录)。
 - 共享 v1.0.4 模型目录：新增 Qwen4 Max、Qwen3.8 Flash、DeepSeek 1017、GLM Prime、Kimi K3.1 Pro、MiniMax M3.1 Flash，保留旧模型 ID。
@@ -40,7 +45,7 @@ DSH_NODE="/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-
 
 模型 ID、长度、推理档位和图片输入能力统一见 [共享模型目录](README.md#模型目录)，避免两份表格不同步。MiniMax M3.1 Flash 需账号在百炼控制台开通；逐模型兼容性范围见 [Windows 验证记录](TEST-REPORT.txt)。
 
-`input: [text, image]` 声明 Harness 可以发送图片，实际可用性还需模型和账号支持。本次更新在 Windows 验证，Mac 安装器历史测试见 [v1.0.3 Mac 测试报告](TEST-REPORT-macos.txt)。
+`input: [text, image]` 声明 Harness 可以发送图片，实际可用性还需模型和账号支持。安装器验证结果见 [Mac 测试报告](TEST-REPORT-macos.txt)。
 
 ## API Key
 
@@ -81,7 +86,10 @@ DSH_HOME=/path/to/.dsh ./install.sh   # 指定 DSH 数据目录
 - 本次更换 Key 且原来有凭据时的 `credentials.yaml.bak`；
 - 原来装过本插件时的 `plugin/` 完整旧目录。
 
-发生安装错误会自动回滚。手工回滚时先完全退出 Harness，将 `package.json.bak` 恢复为 profile 的 `package.json`，并用备份中的 `plugin/` 完整替换 `node_modules/dsh-plugin-bailian/`。若该次安装前未装过本插件，恢复 profile 后移除新插件目录即可。
+安装失败时会自动回滚。如需手动回滚，先完全退出 Harness，将 `package.json.bak` 恢复为 profile 的 `package.json`。再按安装时显示的目录恢复备份中的 `plugin/`。首次安装没有旧插件时，移除本次新增的插件目录即可。
+
+- 普通安装使用 `node_modules/dsh-plugin-bailian/`。
+- 如果 Harness 通过 `node_modules/dsh-plugin-bailian` 链接到 `../plugins/dsh-plugin-bailian`，升级会保留链接并更新 `plugins/dsh-plugin-bailian/`。安装器会核对依赖、相对路径和插件名称。手动恢复时将旧插件放回 `plugins/` 下的原目录。如果卸载时已删除链接，在 profile 目录执行 `ln -s ../plugins/dsh-plugin-bailian node_modules/dsh-plugin-bailian` 恢复链接。
 
 仅在需要撤回 Key 修改时恢复凭据备份，并重新执行 `chmod 600 ~/.dsh/.credentials.yaml`；恢复前保留当前凭据副本，避免覆盖之后新增的其他服务凭据。
 
@@ -103,7 +111,7 @@ npm test
 
 ## 故障排查
 
-- **脚本无法执行**：在解压目录执行 `chmod +x install.sh install.command`，再运行 `./install.sh`。
+- **提示没有正确的访问权限**。在完整解压的目录中运行 `chmod u+x install.command install.sh`，再用 `./install.command --dry-run` 预览。若看到 `/bin/bash^M` 或 `$'\r'`，说明脚本用了 Windows 换行。请换用保留 LF 换行的 Mac 包。
 - **模型没出现**：Cmd+Q 后重开；确认所用 profile 的 `dsh.profile.bundles` 包含 `dsh-plugin-bailian`，插件位于该 profile 的 `node_modules/dsh-plugin-bailian`。
 - **MISSING_CREDENTIAL**：重跑安装器输入 Key；避免把凭据文件内容截图发给他人。
 - **凭据结构不受支持**：保留原文件，使用 Harness 的凭据管理配置 Key，或在宿主可用的 `yaml` 模块下重跑；已有 Key 时可用 `--non-interactive` 仅升级插件。
@@ -112,6 +120,12 @@ npm test
 - **401/403 / product is not activated**：核对 Key 所属地域、权限、配额和模型开通状态。
 
 ## 分享方式
+
+从 Git 仓库制作 ZIP 时，确认 `git ls-files -s install.command install.sh` 中两个脚本的模式都是 `100755`。提交改动后执行以下命令，保留脚本执行权限和 LF 换行。打包后在 Mac 上解压，运行 `./install.command --dry-run` 检查入口。
+
+```bash
+git archive --format=zip --prefix=dsh-plugin-bailian/ -o dsh-plugin-bailian-v1.1.1.zip HEAD -- . ':!.gitignore' ':!.gitattributes'
+```
 
 转发不含 Key 的 Mac 发行 ZIP，让接收者完整解压、双击 `install.command` 并输入自己的 Key。不要直接压缩已安装的 profile 或含私人 Key 的工作目录。若仓库设为私有，GitHub 链接需要相应访问权限；单独转发 ZIP 不要求接收者有 GitHub 账号。
 
