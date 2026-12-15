@@ -9,9 +9,16 @@ export const Config = Schema.object({
 
 export function apply(ctx, config) {
   const ns = ctx.fiber.entry?.options.id ?? name;
+  // Harness 0.3 projects discovery results onto five fields. Expose the verified
+  // subset through a second read-only discovery without a second HTTP request.
+  let verified;
+  let generation = 0;
+  const workspace = () => config.workspaceId.get().trim().toLowerCase();
   ctx.llm.registerModelDiscovery(ns, async (request, signal) => {
     if (request.provider !== 'dashscope') throw new Error('此目录仅用于百炼模型。');
-    const workspaceId = config.workspaceId.get().trim().toLowerCase();
+    const workspaceId = workspace();
+    const current = ++generation;
+    verified = undefined;
     const route = ctx.llm.listConfigurableProviders().find(row => row.provider === 'dashscope');
     const entry = ctx.settings.describe({ redactSecrets: true }).find(row => row.ns === route?.settingsNs);
     const profile = entry && route.settingsPath.reduce((value, key) => value?.[key], entry.value);
@@ -27,6 +34,20 @@ export function apply(ctx, config) {
     let key;
     try { key = (await ctx.credentials.resolve(ref))?.value; }
     catch { throw new Error('无法读取百炼 API Key，请检查模型设置中的凭据。'); }
-    return fetchCatalog({ workspaceId, apiKey: key, signal });
+    const models = await fetchCatalog({ workspaceId, apiKey: key, signal });
+    if (current !== generation || workspaceId !== workspace()) {
+      throw new Error('百炼目录已变化，请重新点击更新。');
+    }
+    verified = {
+      workspaceId,
+      snapshots: models.filter(model => model.equivalentTo === 'deepseek-v4.1-flash').map(({ id }) => ({ id })),
+    };
+    return models;
+  });
+  ctx.llm.registerModelDiscovery(`${ns}-flash-snapshots`, async request => {
+    if (request.provider !== 'dashscope' || verified?.workspaceId !== workspace()) {
+      throw new Error('百炼目录已变化，请重新点击更新。');
+    }
+    return verified.snapshots;
   });
 }

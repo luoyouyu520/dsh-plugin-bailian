@@ -1,10 +1,12 @@
 # 阿里云百炼模型插件 · DeepSeek Harness（Windows / macOS）
 
-v1.1.1 提供 Windows 和 Mac 安装器，内置 **20 个模型配置**，支持在插件设置中一键同步百炼官方模型目录。需要 **Harness 0.3.0-rc.2 或兼容的 0.3 版本**，零新增 npm 运行依赖。
+v1.1.2 提供 Windows 和 Mac 安装器，内置 **21 个模型配置**，支持在插件设置中一键同步百炼官方模型目录。需要 **Harness 0.3.0-rc.2 或兼容的 0.3 版本**，零新增 npm 运行依赖。
 
 ## 快速入口
 
-[下载 v1.1.1 安装包（Windows / macOS）](https://github.com/luoyouyu520/dsh-plugin-bailian/releases/download/v1.1.1/dsh-plugin-bailian-v1.1.1.zip) · [更新说明与校验文件](https://github.com/luoyouyu520/dsh-plugin-bailian/releases/tag/v1.1.1)
+[下载 v1.1.2 安装包（Windows / macOS）](https://github.com/luoyouyu520/dsh-plugin-bailian/releases/download/v1.1.2/dsh-plugin-bailian-v1.1.2.zip) · [更新说明与校验文件](https://github.com/luoyouyu520/dsh-plugin-bailian/releases/tag/v1.1.2)
+
+**旧版用户**请在升级、重启后进入 **插件 → dsh-plugin-bailian → 配置 → 补齐推理等级**。可直接修复已保存的 Flash 模型表，无需业务空间 ID 或重新输入 Key。
 
 若旧版在 Mac 上提示“没有正确的访问权限”，请将新版完整解压到新文件夹，避免混用旧版脚本。
 
@@ -17,7 +19,7 @@ v1.1.1 提供 Windows 和 Mac 安装器，内置 **20 个模型配置**，支持
 
 ## Windows 版
 
-Windows 安装包 v1.1.1。内置目录核对日期：2026-12-01，包含 DeepSeek / Qwen / GLM / Kimi / MiniMax 的 **20 个模型配置**，其中 **12 个声明支持图片输入**；在线目录可从插件设置随时更新。
+Windows 安装包 v1.1.2。内置目录包含 DeepSeek / Qwen / GLM / Kimi / MiniMax 的 **21 个模型配置**，其中 **13 个声明支持图片输入**；在线目录可从插件设置随时更新。
 
 ## 安装与升级
 
@@ -33,6 +35,16 @@ Windows 安装包 v1.1.1。内置目录核对日期：2026-12-01，包含 DeepSe
 本包使用**中国内地（北京）**端点：
 `https://dashscope.aliyuncs.com/compatible-mode/v1`。请使用该地域可用的百炼 Key；国际站等其他地域需要相应的端点配置。模型权限、配额与费用由你的百炼账号决定。
 
+## DeepSeek V4.1 Flash 推理等级
+
+普通版、1017 和 1214 支持 **Off（关闭）、Low（低）、High（高）、Max（最大）**。先选择模型，再从推理等级菜单选档。Harness 0.3.0-rc.2 在没有指定默认档位时会选择 Off，需要思考时请主动选 Low、High 或 Max。插件不会更改全局默认值。
+
+- **新安装**直接使用内置配置。
+- **升级后仍没有档位**时，点击插件配置中的 **补齐推理等级**。此操作只使用本机配置，会补充缺少的 1214，修复已知 Flash 条目的缺失档位，并为普通版旧默认组合 `off / high / max` 补上 `low`。自定义映射和显式 `reasoningEfforts: false` 会保留。重复点击不会重复添加。
+- **更新模型目录**也会补齐上述档位。对于后续四位日期的 V4.1 Flash 快照，只有百炼直供的普通版通过 `equivalent_snapshot` 指向该快照、且快照同为百炼直供并声明 `Reasoning` 能力时，才继承四档。其他新型号保留原有设置或上游默认值。
+
+具体参数见[百炼 DeepSeek API](https://help.aliyun.com/zh/model-studio/deepseek-api)和[模型目录字段说明](https://help.aliyun.com/zh/model-studio/list-models)。
+
 ## 一键更新官方模型目录
 
 1. 安装或升级本插件，完全退出 Harness 后重新打开。
@@ -43,12 +55,13 @@ Windows 安装包 v1.1.1。内置目录核对日期：2026-12-01，包含 DeepSe
 
 插件分页读取[官方模型目录 API](https://help.aliyun.com/zh/model-studio/list-models)：`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/models`，筛选支持文本输入、文本输出和工具调用的模型，包括第三方直供模型。更新名称、上下文、最大输出及图片输入声明，保留已有型号、自定义模型、思考档位和兼容设置。官方没有给出长度时沿用已知值；新型号暂用 32,768 上下文、最多 4,096 输出，可在 **设置 → 模型** 中调整。
 
-目录未提供具体思考档位，新型号保留上游默认思考，不猜测关闭开关或档位。目录可见不代表账号已开通该模型推理权限。本功能仅支持北京按量计费端点，不支持 Coding Plan、其他地域或代理端点；业务空间端点须与填写的 ID 一致。
+目录可见不代表账号已开通该模型推理权限。本功能仅支持北京按量计费端点，不支持 Coding Plan、其他地域或代理端点；业务空间端点须与填写的 ID 一致。
 
 成功后直接写入 Harness 用户模型设置，下一次请求生效。目录读取失败、分页不完整、空结果或并发编辑冲突都不会覆盖原模型列表；升级和重装也会保留已经同步的用户设置。同步不会修改 API 地址、默认模型或其他提供商。
 
 ## 内置模型更新记录
 
+- 新增 DeepSeek V4.1 Flash 1214，给普通版补齐低档，支持在配置页离线修复旧模型表。
 - 新增 Qwen4 Max、Qwen3.8 Flash、DeepSeek V4.1 Flash 1017、GLM-5.3 Prime、Kimi K3.1 Pro、MiniMax M3.1 Flash，保留旧模型 ID。
 - 定向合并基础适配器，避免同名插件重复挂载；默认模型不变。
 
@@ -62,12 +75,13 @@ Windows 安装包 v1.1.1。内置目录核对日期：2026-12-01，包含 DeepSe
 
 ## 模型目录
 
-以下为**插件配置值**。2026-12-01 从本机配置的北京端点获取模型清单，并核对百炼官方文档；保留旧版 14 个 ID、补充 6 个新型号。列表可见不保证账号已开通每个模型的推理权限，也不代表已做极限长度实测。
+以下为**插件配置值**。本版保留此前 20 个模型，新增 DeepSeek V4.1 Flash 1214。列表可见不保证账号已开通每个模型的推理权限，也不代表已做极限长度实测。
 
 | 模型 ID | 上下文 / 最大输出 | 推理档位 | 图片输入 |
 |---|---|---|---|
 | `qwen4-max` | 1,000,000 / 131,072* | off / low / high / xhigh | 是 |
 | `qwen3.8-flash` | 1,000,000 / 131,072 | off / low / medium / xhigh | 是 |
+| `deepseek-v4.1-flash-1214` | 1,000,000 / 393,216 | off / low / high / max | 是 |
 | `deepseek-v4.1-flash-1017` | 1,000,000 / 393,216 | off / low / high / max | 是 |
 | `glm-5.3-prime` | 1,048,576 / 131,072 | 上游默认（始终思考） | — |
 | `kimi-k3.1-pro` | 1,048,576 / 1,048,576 | off / low / medium / high / max | 是 |
@@ -75,7 +89,7 @@ Windows 安装包 v1.1.1。内置目录核对日期：2026-12-01，包含 DeepSe
 | `deepseek-v4-pro` | 1,000,000 / 384,000 | off / high / max | — |
 | `deepseek-v4-pro-0813` | 1,000,000 / 384,000 | off / high / max | — |
 | `deepseek-v4-flash-0731` | 1,000,000 / 384,000 | off / high / max | — |
-| `deepseek-v4.1-flash` | 1,000,000 / 384,000 | off / high / max | 是 |
+| `deepseek-v4.1-flash` | 1,000,000 / 384,000 | off / low / high / max | 是 |
 | `qwen3.8-max` | 1,000,000 / 131,072 | off / low / medium / xhigh | 是 |
 | `qwen3.8-max-0902` | 1,000,000 / 131,072 | off / low / medium / xhigh | 是 |
 | `qwen3.7-max` | 1,000,000 / 131,072 | 上游默认 | — |
@@ -159,7 +173,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 npm test
 ```
 
-使用 Node 内置测试，不安装依赖。Windows 上会启动实际的 Windows PowerShell 5.1，在临时 `DSH_HOME` 测试安装、重复安装、升级、卸载、预览和失败保护；所有凭据均为假值。发行包的实测环境和结果见 `TEST-REPORT.txt`。
+使用 Node 内置测试，不安装依赖。Windows 上会启动实际的 Windows PowerShell 5.1，在临时 `DSH_HOME` 测试安装、重复安装、升级、卸载、预览和失败保护；所有凭据均为假值。本版验证结果见 [Mac 测试报告](TEST-REPORT-macos.txt)，Windows 历史测试见 [Windows 测试报告](TEST-REPORT.txt)。
 
 v1.1.0 在隔离的 Harness 0.3.0-rc.2 中实测设置按钮：成功导入官方目录的 119 个模型，相比内置目录新增 99 个，确认原有思考档位、端点和默认模型不变。没有逐一发起模型推理；目录读取不能代替推理权限验证。
 
@@ -175,7 +189,7 @@ v1.1.0 在隔离的 Harness 0.3.0-rc.2 中实测设置按钮：成功导入官�
 
 ## 分享方式
 
-直接转发发行版 `dsh-plugin-bailian-v1.1.1.zip` 即可，让对方完整解压、双击安装并输入自己的 Key。ZIP 内含安装脚本、说明、许可证和测试报告。
+直接转发发行版 `dsh-plugin-bailian-v1.1.2.zip` 即可，让对方完整解压、双击安装并输入自己的 Key。ZIP 内含安装脚本、说明、许可证和测试报告。
 
 若仓库设为私有，GitHub Release 链接需要相应访问权限；转发不含 Key 的 ZIP 不要求接收方有 GitHub 账号。
 

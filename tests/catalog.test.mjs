@@ -12,6 +12,45 @@ const entry = (model, extra = {}) => ({
 });
 const reply = (models, total = models.length, page_no = 1) => Response.json({ success: true, output: { models, total, page_no } });
 
+const flash = "deepseek-v4.1-flash";
+const snapshot = `${flash}-0102`;
+const alias = (extra = {}) => entry(flash, { equivalent_snapshot: snapshot, ...extra });
+const reasoning = (id = snapshot, extra = {}) => entry(id, { capabilities: ["Vision", "Reasoning"], ...extra });
+
+test("Flash snapshot evidence can arrive on different pages in either order", async () => {
+  for (const pages of [[[alias()], [reasoning()]], [[reasoning()], [alias()]]]) {
+    const calls = [];
+    const results = await fetchCatalog(options, url => {
+      const page = Number(url.searchParams.get("page_no"));
+      calls.push(page);
+      return reply(pages[page - 1], 2, page);
+    });
+    assert.deepEqual(calls, [1, 2]);
+    assert.deepEqual(results.filter(row => row.equivalentTo).map(row => [row.id, row.equivalentTo]), [[snapshot, flash]]);
+    assert.equal(results.find(row => row.id === snapshot).reasoningEfforts, undefined);
+  }
+});
+
+test("Flash inheritance needs a direct official alias and an eligible reasoning snapshot", async () => {
+  for (const [label, rows] of [
+    ["missing alias", [reasoning()]],
+    ["missing snapshot", [alias()]],
+    ["another snapshot", [alias(), reasoning(`${flash}-0103`)]],
+    ["third-party alias", [alias({ inference_provider: "partner" }), reasoning()]],
+    ["third-party snapshot", [alias(), reasoning(snapshot, { inference_provider: "partner" })]],
+    ["non-reasoning snapshot", [alias(), entry(snapshot)]],
+    ["invalid capabilities", [alias(), reasoning(snapshot, { capabilities: "Reasoning" })]],
+    ["alias without tools", [alias({ features: [] }), reasoning()]],
+    ["snapshot without tools", [alias(), reasoning(snapshot, { features: [] })]],
+    ["indirect equivalence", [alias({ equivalent_snapshot: "bridge" }), entry("bridge", { equivalent_snapshot: snapshot }), reasoning()]],
+    ["non-snapshot", [alias({ equivalent_snapshot: `${flash}-latest` }), reasoning(`${flash}-latest`)]],
+    ["different family", [alias({ equivalent_snapshot: "other-0102" }), reasoning("other-0102")]],
+  ]) {
+    const results = await fetchCatalog(options, () => reply(rows));
+    assert.ok(results.every(model => !Object.hasOwn(model, "equivalentTo")), label);
+  }
+});
+
 test("official catalog paginates, maps capabilities, and refuses unsafe or partial results", async () => {
   const calls = [];
   const result = await fetchCatalog(options, async (url, request) => {

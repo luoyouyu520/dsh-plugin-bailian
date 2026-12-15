@@ -6,23 +6,48 @@ window.__ModuleLoader__.load({
     const { Button } = require('@deepseek-ai/dsh-client-ui-primitives');
     const h = React.createElement;
 
-    function mergeModels(existing, discovered) {
+    const flash = 'deepseek-v4.1-flash';
+    const knownFlash = new Set([flash, flash + '-1017', flash + '-1214']);
+    const isSnapshot = id => /^deepseek-v4\.1-flash-\d{4}$/.test(id);
+
+    // Upgrade only missing levels and the exact default shipped for the alias
+    // through v1.1.1. Explicit false and custom wire mappings are user choices.
+    function flashDefaults(model, equivalent = false) {
+      if (!knownFlash.has(model.id) && !(equivalent && isSnapshot(model.id))) return {};
+      const levels = model.reasoningEfforts;
+      const legacy = model.id === flash && levels && Object.keys(levels).length === 3
+        && levels.off === null && levels.high === 'high' && levels.max === 'max';
+      if (levels !== undefined && !legacy) return {};
+      const defaults = { reasoningEfforts: { off: null, low: 'low', high: 'high', max: 'max' } };
+      if (knownFlash.has(model.id)) {
+        if (model.contextWindow == null) defaults.contextWindow = 1000000;
+        if (model.maxTokens == null) defaults.maxTokens = Math.min(model.contextWindow ?? 1000000,
+          model.id === flash ? 384000 : 393216);
+        // Harness projects an omitted input list to [] in settings.describe().
+        if (model.input == null || model.input.length === 0) defaults.input = ['text', 'image'];
+      }
+      return defaults;
+    }
+
+    function mergeModels(existing, discovered, verified = new Set()) {
       const models = new Map(existing.map(model => [model.id, { ...model }]));
       for (const model of discovered) {
         const previous = models.get(model.id);
-        // ponytail: unknown capacities use 32K/4K; correct them in Models settings when documented.
-        const contextWindow = model.contextWindow ?? previous?.contextWindow ?? 32768;
-        const maxTokens = model.maxTokens ?? previous?.maxTokens ?? Math.min(4096, contextWindow);
+        const defaults = flashDefaults(previous ?? { id: model.id });
+        const contextWindow = model.contextWindow ?? previous?.contextWindow ?? defaults.contextWindow ?? 32768;
+        const maxTokens = model.maxTokens ?? previous?.maxTokens ?? defaults.maxTokens ?? 4096;
         models.set(model.id, {
           ...previous,
           id: model.id,
           name: model.name,
           contextWindow,
           maxTokens: Math.min(maxTokens, contextWindow),
-          input: model.inputModalities,
+          input: model.inputModalities ?? previous?.input ?? defaults.input,
         });
       }
-      return [...models.values()];
+      return [...models.values()].map(model => ({
+        ...model, ...flashDefaults(model, verified.has(model.id)),
+      }));
     }
 
     function targetOf(directory, settings) {
@@ -32,32 +57,70 @@ window.__ModuleLoader__.load({
       if (!entry || !route) throw new Error('百炼模型配置尚未加载，请启用插件后重试。');
       const profile = route.settingsPath.reduce((value, key) => value?.[key], entry.value);
       if (!profile || !Array.isArray(profile.models)) throw new Error('百炼模型配置不完整，请检查模型设置。');
-      return { entry, path: [...route.settingsPath, 'models'], profile };
+      return { entry, path: [...route.settingsPath, 'models'], profile, route };
     }
 
-    async function updateCatalog(ctx) {
+    async function loadTarget(ctx) {
       const [directory, settings] = await Promise.all([
         ctx.remote.llm.listConfigurableProviders(),
         ctx.remote.settings.describe(),
       ]);
       if (!directory.ok || !settings.ok) throw new Error('读取模型配置失败，请检查 Harness 连接后重试。');
-      const target = targetOf(directory.value, settings.value);
-      const answer = await ctx.remote.llm.discoverModels('bailian-catalog', { provider: 'dashscope' });
-      if (!answer.ok) throw new Error(answer.error.message);
-      if (!answer.value.length) throw new Error('官方目录没有返回可导入的模型，原目录已保留。');
+      return targetOf(directory.value, settings.value);
+    }
+
+    async function saveModels(ctx, target, ops) {
       const currentDirectory = await ctx.remote.llm.listConfigurableProviders();
       if (!currentDirectory.ok || JSON.stringify(currentDirectory.value.find(row => row.provider === 'dashscope'))
-          !== JSON.stringify(directory.value.find(row => row.provider === 'dashscope'))) {
+          !== JSON.stringify(target.route)) {
         throw new Error('百炼模型配置在更新期间发生了变化，请重新点击更新。');
       }
-      const models = mergeModels(target.profile.models, answer.value);
-      const saved = await ctx.remote.settings.mutate(target.entry.ns,
-        [{ op: 'set', path: target.path, value: models }], target.entry.revision);
+      const saved = await ctx.remote.settings.mutate(target.entry.ns, ops, target.entry.revision);
       if (!saved.ok) {
         throw new Error(saved.error.code === 'settings/conflict'
           ? '模型配置在更新期间发生了变化，请重新点击更新。'
           : '模型配置未能保存，原目录已保留。请检查配置后重试。');
       }
+    }
+
+    async function repairFlash(ctx) {
+      const target = await loadTarget(ctx);
+      const { profile, path } = target;
+      const endpoint = profile.baseURL ?? target.route.defaultBaseURL;
+      if (!/^https:\/\/(?:dashscope\.aliyuncs\.com|[a-z0-9-]+\.cn-beijing\.maas\.aliyuncs\.com)\/compatible-mode\/v1\/?$/.test(endpoint)
+          || (profile.api && profile.api !== 'openai-completions')) {
+        throw new Error('仅支持百炼北京按量计费的 OpenAI 兼容接口。');
+      }
+      const ops = [];
+      for (const [index, model] of profile.models.entries()) {
+        for (const [key, value] of Object.entries(flashDefaults(model))) {
+          ops.push({ op: 'set', path: [...path, String(index), key], value });
+        }
+      }
+      const id = flash + '-1214';
+      if (!profile.models.some(model => model.id === id)) {
+        ops.push({ op: 'set', path: [...path, String(profile.models.length)],
+          value: { id, name: 'DeepSeek V4.1 Flash 1214', ...flashDefaults({ id }) } });
+      }
+      if (!ops.length) return '推理等级已配置，已保留自定义设置。';
+      await saveModels(ctx, target, ops);
+      return '已补齐 DeepSeek V4.1 Flash 配置，请在模型菜单中选择推理等级。';
+    }
+
+    async function updateCatalog(ctx) {
+      const target = await loadTarget(ctx);
+      const answer = await ctx.remote.llm.discoverModels('bailian-catalog', { provider: 'dashscope' });
+      if (!answer.ok) throw new Error(answer.error.message);
+      if (!answer.value.length) throw new Error('官方目录没有返回可导入的模型，原目录已保留。');
+      const verified = new Set();
+      if (answer.value.some(({ id }) => isSnapshot(id) && !knownFlash.has(id))) {
+        const result = await ctx.remote.llm.discoverModels('bailian-catalog-flash-snapshots', { provider: 'dashscope' });
+        if (!result.ok) throw new Error(result.error.message);
+        const ids = new Set(answer.value.map(model => model.id));
+        for (const model of result.value) if (ids.has(model.id)) verified.add(model.id);
+      }
+      const models = mergeModels(target.profile.models, answer.value, verified);
+      await saveModels(ctx, target, [{ op: 'set', path: target.path, value: models }]);
       const added = models.length - target.profile.models.length;
       return `已更新 ${answer.value.length} 个模型，新增 ${added} 个；当前共 ${models.length} 个。`;
     }
@@ -68,14 +131,18 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = React.useState(false);
       const [message, setMessage] = React.useState('');
       React.useEffect(() => { setWorkspaceId(state?.value?.workspaceId ?? ''); }, [state?.value?.workspaceId]);
-      if (view === 'summary') return '从百炼官方目录一键更新模型及图片、长度信息。';
+      if (view === 'summary') return '同步百炼模型目录，或离线补齐 DeepSeek V4.1 Flash 推理等级。';
       const writable = state?.status === 'ready' && state.writable && !busy;
-      const update = async event => {
+      const update = async (event, offline = false) => {
         event.preventDefault();
         if (!writable) return;
         setBusy(true);
-        setMessage('正在获取官方模型目录…');
+        setMessage(offline ? '正在检查推理等级…' : '正在获取官方模型目录…');
         try {
+          if (offline) {
+            setMessage(await repairFlash(ctx));
+            return;
+          }
           const value = workspaceId.trim().toLowerCase();
           if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(value)) {
             throw new Error('请填写有效的百炼业务空间 ID。');
@@ -102,9 +169,12 @@ window.__ModuleLoader__.load({
         h('p', { style: { margin: 0, fontSize: 13 } },
           '在百炼控制台右上角复制业务空间 ID。使用模型设置中已配置的 API Key，无需重复填写。 ',
           h('a', { href: 'https://help.aliyun.com/zh/model-studio/obtain-the-app-id-and-workspace-id', target: '_blank', rel: 'noreferrer' }, '查看获取方法')),
-        h('div', null, h(Button, { type: 'submit', variant: 'primary', disabled: !writable || !workspaceId.trim() }, busy ? '更新中…' : '更新模型目录')),
+        h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
+          h(Button, { type: 'submit', variant: 'primary', disabled: !writable || !workspaceId.trim() }, '更新模型目录'),
+          h(Button, { type: 'button', disabled: !writable, onClick: event => update(event, true) }, '补齐推理等级')),
+        h('small', null, '已有旧版配置？点击「补齐推理等级」可离线补齐 DeepSeek V4.1 Flash 档位并添加缺少的 1214，无需业务空间 ID。'),
         h('p', { style: { margin: 0, fontSize: 13, opacity: 0.8 } },
-          '导入支持工具调用的对话模型，更新图片能力和长度。保留已有模型与思考档位；新模型使用上游默认思考。目录可见不代表账号已开通推理权限。仅支持北京按量计费服务。'),
+          '更新目录会同步图片能力和长度，给已确认的 Flash 快照补齐推理等级，保留自定义档位。仅支持北京按量计费服务。'),
         h('small', { style: { opacity: 0.75 } }, '官方缺少长度信息时沿用旧值；新型号暂用 32K 上下文、4K 输出，可在模型设置中调整。'),
         message ? h('p', { role: 'status', style: { margin: 0, fontSize: 13 } }, message) : null);
     }
@@ -114,6 +184,6 @@ window.__ModuleLoader__.load({
         name: 'plugins.row.config', key: 'dsh-plugin-bailian#bailian-catalog',
       }, props => CatalogSettings(props, ctx)));
     }
-    return { apply, inject: ['slots', 'remote', 'remote.llm', 'remote.settings'], mergeModels, targetOf, updateCatalog };
+    return { apply, inject: ['slots', 'remote', 'remote.llm', 'remote.settings'], mergeModels, targetOf, updateCatalog, repairFlash };
   },
 });

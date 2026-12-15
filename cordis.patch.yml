@@ -68,11 +68,23 @@
             input: [text, image]
             reasoningEfforts:
               off:
+              low: low
               high: high
               max: max
 
           - id: deepseek-v4.1-flash-1017
             name: DeepSeek V4.1 Flash 1017
+            contextWindow: 1000000
+            maxTokens: 393216
+            input: [text, image]
+            reasoningEfforts:
+              off:
+              low: low
+              high: high
+              max: max
+
+          - id: deepseek-v4.1-flash-1214
+            name: DeepSeek V4.1 Flash 1214
             contextWindow: 1000000
             maxTokens: 393216
             input: [text, image]

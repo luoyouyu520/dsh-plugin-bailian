@@ -48,6 +48,10 @@ export async function fetchCatalog({ workspaceId, apiKey, signal }, fetchImpl = 
   const timer = setTimeout(cancel, 30_000);
   timer.unref?.();
   const models = new Map();
+  // ListModels exposes snapshot equivalence, not selectable effort levels.
+  // Only inherit the documented V4.1 Flash map for a matching direct snapshot.
+  let flashSnapshot;
+  const reasoningSnapshots = new Set();
   let total;
   let received = 0;
   try {
@@ -92,6 +96,14 @@ export async function fetchCatalog({ workspaceId, apiKey, signal }, fetchImpl = 
         const id = row.model;
         if (!label(id) || id.trim() !== id || /\s/.test(id) || models.has(id)) continue;
         const info = row.model_info;
+        if (row.inference_provider === "aliyun-bailian") {
+          if (id === "deepseek-v4.1-flash" && typeof row.equivalent_snapshot === "string") {
+            flashSnapshot = row.equivalent_snapshot;
+          } else if (/^deepseek-v4\.1-flash-\d{4}$/.test(id)
+              && Array.isArray(row.capabilities) && row.capabilities.includes("Reasoning")) {
+            reasoningSnapshots.add(id);
+          }
+        }
         const caps = [info?.max_output_tokens, info?.reasoning_max_output_tokens].filter(positive);
         models.set(id, {
           id, name: label(row.name) ? row.name.trim() : id,
@@ -102,6 +114,9 @@ export async function fetchCatalog({ workspaceId, apiKey, signal }, fetchImpl = 
       }
       if (received === total) {
         if (!models.size) throw new Error("百炼目录中没有可导入的工具调用对话模型，原模型目录保持不变。");
+        if (reasoningSnapshots.has(flashSnapshot)) {
+          models.get(flashSnapshot).equivalentTo = "deepseek-v4.1-flash";
+        }
         return [...models.values()];
       }
     }

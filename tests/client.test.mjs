@@ -126,3 +126,163 @@ test("settings catalog preserves user options and saves complete discovery again
     assert.deepEqual(existing, original);
   }
 });
+
+const flash = "deepseek-v4.1-flash";
+const latest = flash + "-1214";
+const levels = { off: null, low: "low", high: "high", max: "max" };
+const oldLevels = { off: null, high: "high", max: "max" };
+const discoveredRow = id => ({ id, name: id, inputModalities: ["text", "image"] });
+const legacyModels = () => [
+  { id: flash, name: "Flash", reasoningEfforts: oldLevels, maxTokens: 8000, contextWindow: 1000000, input: ["text", "image"] },
+  { id: latest, name: latest },
+  { id: flash + "-1017", reasoningEfforts: { low: "custom" } },
+  { id: "other", reasoningEfforts: false, userOption: true },
+];
+
+test("Flash updates fill missing levels and upgrade only the exact previous alias defaults", () => {
+  const current = legacyModels();
+  const before = plain(current);
+  const answer = [discoveredRow(latest), discoveredRow(flash), discoveredRow(flash + "-1017")];
+  const updated = plain(client.mergeModels(current, answer));
+  assert.deepEqual(updated[0].reasoningEfforts, levels);
+  assert.equal(updated[0].maxTokens, 8000);
+  assert.deepEqual(updated[1], {
+    id: latest, name: latest, reasoningEfforts: levels, contextWindow: 1000000,
+    maxTokens: 393216, input: ["text", "image"],
+  });
+  assert.deepEqual(updated[2].reasoningEfforts, { low: "custom" });
+  assert.deepEqual(updated[3], current[3]);
+  assert.deepEqual(plain(client.mergeModels(updated, answer)), updated);
+  assert.deepEqual(current, before);
+
+  for (const id of [flash, flash + "-1017", latest]) {
+    assert.deepEqual(plain(client.mergeModels([], [discoveredRow(id)]))[0].reasoningEfforts, levels);
+    for (const custom of [false, { high: "only" }, { ...oldLevels, max: "custom" }, { ...oldLevels, medium: "medium" }]) {
+      const prior = { id, reasoningEfforts: custom, compat: { supportsReasoningEffort: false } };
+      const row = plain(client.mergeModels([prior], [discoveredRow(id)]))[0];
+      assert.deepEqual(row.reasoningEfforts, custom);
+      assert.deepEqual(row.compat, prior.compat);
+    }
+  }
+  assert.deepEqual(plain(client.mergeModels(current, [discoveredRow("unrelated")]))[1].reasoningEfforts, levels);
+});
+
+function harness(models, { answer, snapshots = [], conflict = false, writable = true } = {}) {
+  const writes = [], queries = [];
+  const route = { provider: "dashscope", settingsNs: "llm-pi-ai", settingsPath: ["providers", "dashscope"] };
+  const profile = { models, api: "openai-completions", baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1" };
+  const entry = { ns: route.settingsNs, revision: 9, value: { providers: { dashscope: profile } } };
+  const ctx = { remote: {
+    llm: {
+      listConfigurableProviders: async () => ({ ok: true, value: [route] }),
+      async discoverModels(ns, req) {
+        assert.equal(req.provider, "dashscope");
+        queries.push(ns);
+        if (ns === "bailian-catalog") return { ok: true, value: answer };
+        assert.equal(ns, "bailian-catalog-flash-snapshots");
+        return snapshots === null ? { ok: false, error: { message: "快照核对失败" } } : { ok: true, value: snapshots };
+      },
+    },
+    settings: {
+      describe: async () => ({ ok: true, value: { writable, namespaces: [entry] } }),
+      async mutate(ns, ops, revision) {
+        assert.equal(ns, entry.ns);
+        assert.equal(revision, entry.revision);
+        writes.push(plain(ops));
+        if (conflict) return { ok: false, error: { code: "settings/conflict" } };
+        for (const op of ops) {
+          assert.equal(op.op, "set");
+          assert.deepEqual(plain(op.path.slice(0, 3)), ["providers", "dashscope", "models"]);
+          const parent = op.path.slice(0, -1).reduce((current, key) => current[key], entry.value);
+          parent[op.path.at(-1)] = plain(op.value);
+        }
+        entry.revision++;
+        return { ok: true };
+      },
+    },
+  } };
+  return { ctx, writes, queries, profile };
+}
+
+test("official sync grants levels to verified equivalent snapshots only", async () => {
+  const future = flash + "-0218", unknown = flash + "-0219";
+  const other = ["third/" + future, future + "-test", "deepseek-v4-pro-0218", "glm-5.3"];
+  const answer = [flash, latest, future, unknown, ...other].map(discoveredRow);
+  const mock = harness(legacyModels(), { answer, snapshots: [future, ...other].map(id => ({ id })) });
+  await client.updateCatalog(mock.ctx);
+  const rows = new Map(mock.profile.models.map(row => [row.id, row]));
+  for (const id of [flash, latest, future]) assert.deepEqual(rows.get(id).reasoningEfforts, levels);
+  for (const id of [unknown, ...other]) assert.equal(rows.get(id).reasoningEfforts, undefined, id);
+  assert.equal(mock.writes.length, 1);
+  assert.deepEqual(mock.queries, ["bailian-catalog", "bailian-catalog-flash-snapshots"]);
+  const failure = harness(legacyModels(), { answer, snapshots: null });
+  await assert.rejects(client.updateCatalog(failure.ctx), /快照核对失败/);
+  assert.equal(failure.writes.length, 0);
+});
+
+test("offline repair upgrades old profiles once without calling catalog or changing custom options", async () => {
+  const mock = harness(legacyModels());
+  await client.repairFlash(mock.ctx);
+  const models = mock.profile.models;
+  assert.deepEqual(models[0], { ...legacyModels()[0], reasoningEfforts: levels });
+  assert.deepEqual(models[1], { id: latest, name: latest, input: ["text", "image"],
+    reasoningEfforts: levels, contextWindow: 1000000, maxTokens: 393216 });
+  assert.deepEqual(models.slice(2), legacyModels().slice(2));
+  await client.repairFlash(mock.ctx);
+  assert.equal(mock.writes.length, 1);
+  assert.equal(mock.queries.length, 0);
+
+  const missing = harness([{ id: flash, reasoningEfforts: false }]);
+  await client.repairFlash(missing.ctx);
+  await client.repairFlash(missing.ctx);
+  assert.equal(missing.profile.models[0].reasoningEfforts, false);
+  assert.equal(missing.profile.models.length, 2);
+  assert.equal(missing.profile.models[1].id, latest);
+  assert.deepEqual(missing.profile.models[1].reasoningEfforts, levels);
+  assert.equal(missing.writes.length, 1);
+  const projected = harness([{ id: latest, input: [] }]);
+  await client.repairFlash(projected.ctx);
+  assert.deepEqual(projected.profile.models[0].input, ["text", "image"]);
+  const readonly = harness([], { writable: false });
+  await assert.rejects(client.repairFlash(readonly.ctx), /只读/);
+  assert.equal(readonly.writes.length, 0);
+  const conflict = harness(legacyModels(), { conflict: true });
+  await assert.rejects(client.repairFlash(conflict.ctx), /变化/);
+  assert.deepEqual(conflict.profile.models, legacyModels());
+  const proxy = harness([]);
+  proxy.profile.baseURL = "https://example.org/compatible-mode/v1";
+  await assert.rejects(client.repairFlash(proxy.ctx), /北京/);
+  assert.equal(proxy.writes.length, 0);
+});
+
+test("offline settings button works with an empty workspace and does not submit the online form", async () => {
+  const mock = harness(legacyModels());
+  const buttons = new Map();
+  const React = {
+    createElement(component, props, ...children) {
+      if (component === "Button") buttons.set(children[0], props);
+      return { component, props, children };
+    },
+    useState(initial) { return [initial, () => {}]; },
+    useEffect() {},
+  };
+  let render;
+  mock.ctx.slots = {
+    inject: (_, mount) => mount(),
+    register: (_, component) => { render = component; },
+  };
+  runInNewContext(readFileSync(new URL("../client.js", import.meta.url), "utf8"), {
+    window: { __ModuleLoader__: { load(module) {
+      module.factory(name => name === "react" ? React : { Button: "Button" }).apply(mock.ctx);
+    } } },
+  });
+  render({ form: { state: { status: "ready", writable: true, value: { workspaceId: "" } } } });
+  assert.equal(buttons.get("更新模型目录").disabled, true);
+  const offline = buttons.get("补齐推理等级");
+  assert.equal(offline.disabled, false);
+  assert.equal(offline.type, "button");
+  await offline.onClick({ preventDefault() {} });
+  assert.equal(mock.queries.length, 0);
+  assert.equal(mock.writes.length, 1);
+  assert.deepEqual(mock.profile.models[1].reasoningEfforts, levels);
+});

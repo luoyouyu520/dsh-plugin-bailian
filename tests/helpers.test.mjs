@@ -68,6 +68,7 @@ test("shared model catalog keeps current and legacy capabilities", () => {
     "qwen4-max",
     "qwen3.8-flash",
     "deepseek-v4.1-flash-1017",
+    "deepseek-v4.1-flash-1214",
     "glm-5.3-prime",
     "kimi-k3.1-pro",
     "MiniMax/MiniMax-M3.1-Flash",
@@ -94,6 +95,7 @@ test("shared model catalog keeps current and legacy capabilities", () => {
       "qwen4-max",
       "qwen3.8-flash",
       "deepseek-v4.1-flash-1017",
+      "deepseek-v4.1-flash-1214",
       "kimi-k3.1-pro",
       "MiniMax/MiniMax-M3.1-Flash",
       "MiniMax/MiniMax-M3",
@@ -105,6 +107,13 @@ test("shared model catalog keeps current and legacy capabilities", () => {
       "qwen3.8-max-0902",
     ].sort(),
   );
+  for (const id of ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017", "deepseek-v4.1-flash-1214"]) {
+    const block = models.get(id).replaceAll("\r", "");
+    assert.match(block, /reasoningEfforts:\n +off:\n +low: low\n +high: high\n +max: max\n/, id);
+    assert.match(block, /contextWindow: 1000000/, id);
+    assert.equal(block.includes("medium:"), false);
+  }
+  assert.match(models.get("deepseek-v4.1-flash-1214"), /maxTokens: 393216/);
   assert.match(models.get("kimi-k2.6"), /maxTokens:\s*16384\b/);
   assert.match(models.get("kimi-k3"), /contextWindow:\s*1048576\b[\s\S]*maxTokens:\s*1048576\b/);
   assert.match(models.get("MiniMax/MiniMax-M3"), /contextWindow:\s*1048576\b[\s\S]*input:\s*\[text, image\]/);
