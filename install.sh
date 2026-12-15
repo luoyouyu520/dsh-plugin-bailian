@@ -262,7 +262,7 @@ main() {
       credential
     fi
     bundle register
-    info '安装完成。升级用户可在「插件 → dsh-plugin-bailian → 配置」点击「补齐推理等级」。'
+    info '安装完成。升级用户可在「插件 → dsh-plugin-bailian → 配置」点击「修复图片与推理等级」。'
   fi
   TRANSACTION=0
   info '完全退出 Harness（Cmd+Q）再重新打开后生效。'

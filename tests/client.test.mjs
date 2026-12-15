@@ -135,7 +135,7 @@ const discoveredRow = id => ({ id, name: id, inputModalities: ["text", "image"] 
 const legacyModels = () => [
   { id: flash, name: "Flash", reasoningEfforts: oldLevels, maxTokens: 8000, contextWindow: 1000000, input: ["text", "image"] },
   { id: latest, name: latest },
-  { id: flash + "-1017", reasoningEfforts: { low: "custom" } },
+  { id: flash + "-1017", reasoningEfforts: { low: "custom" }, input: ["text", "image"] },
   { id: "other", reasoningEfforts: false, userOption: true },
 ];
 
@@ -278,11 +278,49 @@ test("offline settings button works with an empty workspace and does not submit 
   });
   render({ form: { state: { status: "ready", writable: true, value: { workspaceId: "" } } } });
   assert.equal(buttons.get("更新模型目录").disabled, true);
-  const offline = buttons.get("补齐推理等级");
+  const offline = buttons.get("修复图片与推理等级");
   assert.equal(offline.disabled, false);
   assert.equal(offline.type, "button");
   await offline.onClick({ preventDefault() {} });
   assert.equal(mock.queries.length, 0);
   assert.equal(mock.writes.length, 1);
   assert.deepEqual(mock.profile.models[1].reasoningEfforts, levels);
+});
+
+test("offline Flash image repair is independent of customized, disabled or already complete reasoning", async () => {
+  const custom = { low: "low", medium: "medium", high: "high" };
+  for (const id of [latest, flash, flash + "-1017"]) {
+    for (const input of [undefined, [], ["text"]]) {
+      for (const reasoningEfforts of [custom, levels, false]) {
+        const row = { id, name: "My Flash", reasoningEfforts, ...(input ? { input } : {}) };
+        const mock = harness([row, ...(id === latest ? [] : [{ id: latest, reasoningEfforts: levels, input: ["text", "image"] }])]);
+        await client.repairFlash(mock.ctx);
+        const fixed = mock.profile.models[0];
+        assert.deepEqual(fixed.input, ["text", "image"], id);
+        assert.deepEqual(fixed.reasoningEfforts, reasoningEfforts);
+        assert.equal(fixed.name, "My Flash");
+        assert.deepEqual(mock.writes[0].map(op => op.path.at(-1)), ["input"]);
+        await client.repairFlash(mock.ctx);
+        assert.equal(mock.writes.length, 1);
+        assert.equal(mock.queries.length, 0);
+      }
+    }
+  }
+});
+
+test("Flash sync keeps confirmed image capability without inferring vision from reasoning", () => {
+  const prior = [{ id: latest, name: latest, reasoningEfforts: { high: "my-high" } }];
+  const verified = flash + "-0120";
+  const unconfirmed = ["deepseek-v4-pro", "third/" + latest, verified, "custom-vision-test"];
+  for (const inputModalities of [undefined, [], ["text"]]) {
+    const incoming = [latest, flash, flash + "-1017", ...unconfirmed].map(id => ({ id, name: id, inputModalities }));
+    const rows = client.mergeModels(prior, incoming, new Set([verified]));
+    for (const { id, input } of rows) {
+      if (unconfirmed.includes(id)) assert.ok(!input?.includes("image"), id);
+      else assert.deepEqual(plain(input), ["text", "image"], id);
+    }
+    assert.deepEqual(plain(rows[0].reasoningEfforts), prior[0].reasoningEfforts);
+  }
+  assert.deepEqual(plain(client.mergeModels(prior, [discoveredRow("other")]))[0].input, ["text", "image"]);
+  assert.equal(prior[0].input, undefined);
 });

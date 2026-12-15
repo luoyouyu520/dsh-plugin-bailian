@@ -17,14 +17,19 @@ window.__ModuleLoader__.load({
       const levels = model.reasoningEfforts;
       const legacy = model.id === flash && levels && Object.keys(levels).length === 3
         && levels.off === null && levels.high === 'high' && levels.max === 'max';
-      if (levels !== undefined && !legacy) return {};
-      const defaults = { reasoningEfforts: { off: null, low: 'low', high: 'high', max: 'max' } };
+      const defaults = {};
+      // Vision is independent of the user's reasoning map. Harness projects
+      // a missing input list to [], while a stale catalog may say text only.
+      if (knownFlash.has(model.id) && (model.input == null
+          || (Array.isArray(model.input) && model.input.every(type => type === 'text')))) {
+        defaults.input = ['text', 'image'];
+      }
+      if (levels !== undefined && !legacy) return defaults;
+      defaults.reasoningEfforts = { off: null, low: 'low', high: 'high', max: 'max' };
       if (knownFlash.has(model.id)) {
         if (model.contextWindow == null) defaults.contextWindow = 1000000;
         if (model.maxTokens == null) defaults.maxTokens = Math.min(model.contextWindow ?? 1000000,
           model.id === flash ? 384000 : 393216);
-        // Harness projects an omitted input list to [] in settings.describe().
-        if (model.input == null || model.input.length === 0) defaults.input = ['text', 'image'];
       }
       return defaults;
     }
@@ -102,9 +107,9 @@ window.__ModuleLoader__.load({
         ops.push({ op: 'set', path: [...path, String(profile.models.length)],
           value: { id, name: 'DeepSeek V4.1 Flash 1214', ...flashDefaults({ id }) } });
       }
-      if (!ops.length) return '推理等级已配置，已保留自定义设置。';
+      if (!ops.length) return 'Flash 图片输入和推理等级已配置，已保留自定义设置。';
       await saveModels(ctx, target, ops);
-      return '已补齐 DeepSeek V4.1 Flash 配置，请在模型菜单中选择推理等级。';
+      return '已修复 DeepSeek V4.1 Flash 配置。请重新添加图片后发送。';
     }
 
     async function updateCatalog(ctx) {
@@ -131,13 +136,13 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = React.useState(false);
       const [message, setMessage] = React.useState('');
       React.useEffect(() => { setWorkspaceId(state?.value?.workspaceId ?? ''); }, [state?.value?.workspaceId]);
-      if (view === 'summary') return '同步百炼模型目录，或离线补齐 DeepSeek V4.1 Flash 推理等级。';
+      if (view === 'summary') return '同步百炼模型目录，或离线修复 Flash 图片输入和推理等级。';
       const writable = state?.status === 'ready' && state.writable && !busy;
       const update = async (event, offline = false) => {
         event.preventDefault();
         if (!writable) return;
         setBusy(true);
-        setMessage(offline ? '正在检查推理等级…' : '正在获取官方模型目录…');
+        setMessage(offline ? '正在检查图片输入和推理等级…' : '正在获取官方模型目录…');
         try {
           if (offline) {
             setMessage(await repairFlash(ctx));
@@ -171,8 +176,8 @@ window.__ModuleLoader__.load({
           h('a', { href: 'https://help.aliyun.com/zh/model-studio/obtain-the-app-id-and-workspace-id', target: '_blank', rel: 'noreferrer' }, '查看获取方法')),
         h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
           h(Button, { type: 'submit', variant: 'primary', disabled: !writable || !workspaceId.trim() }, '更新模型目录'),
-          h(Button, { type: 'button', disabled: !writable, onClick: event => update(event, true) }, '补齐推理等级')),
-        h('small', null, '已有旧版配置？点击「补齐推理等级」可离线补齐 DeepSeek V4.1 Flash 档位并添加缺少的 1214，无需业务空间 ID。'),
+          h(Button, { type: 'button', disabled: !writable, onClick: event => update(event, true) }, '修复图片与推理等级')),
+        h('small', null, '离线修复适用于 DeepSeek V4.1 Flash 普通版、1017 和 1214，保留自定义档位并添加缺少的 1214。无需填写业务空间 ID。'),
         h('p', { style: { margin: 0, fontSize: 13, opacity: 0.8 } },
           '更新目录会同步图片能力和长度，给已确认的 Flash 快照补齐推理等级，保留自定义档位。仅支持北京按量计费服务。'),
         h('small', { style: { opacity: 0.75 } }, '官方缺少长度信息时沿用旧值；新型号暂用 32K 上下文、4K 输出，可在模型设置中调整。'),

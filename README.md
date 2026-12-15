@@ -1,12 +1,12 @@
 # 阿里云百炼模型插件 · DeepSeek Harness（Windows / macOS）
 
-v1.1.2 提供 Windows 和 Mac 安装器，内置 **21 个模型配置**，支持在插件设置中一键同步百炼官方模型目录。需要 **Harness 0.3.0-rc.2 或兼容的 0.3 版本**，零新增 npm 运行依赖。
+v1.1.3 提供 Windows 和 Mac 安装器，内置 **21 个模型配置**，支持在插件设置中一键同步百炼官方模型目录。需要 **Harness 0.3.0-rc.2 或兼容的 0.3 版本**，零新增 npm 运行依赖。
 
 ## 快速入口
 
-[下载 v1.1.2 安装包（Windows / macOS）](https://github.com/luoyouyu520/dsh-plugin-bailian/releases/download/v1.1.2/dsh-plugin-bailian-v1.1.2.zip) · [更新说明与校验文件](https://github.com/luoyouyu520/dsh-plugin-bailian/releases/tag/v1.1.2)
+[下载 v1.1.3 安装包（Windows / macOS）](https://github.com/luoyouyu520/dsh-plugin-bailian/releases/download/v1.1.3/dsh-plugin-bailian-v1.1.3.zip) · [更新说明与校验文件](https://github.com/luoyouyu520/dsh-plugin-bailian/releases/tag/v1.1.3)
 
-**旧版用户**请在升级、重启后进入 **插件 → dsh-plugin-bailian → 配置 → 补齐推理等级**。可直接修复已保存的 Flash 模型表，无需业务空间 ID 或重新输入 Key。
+**旧版用户**请在升级、重启后进入 **插件 → dsh-plugin-bailian → 配置 → 修复图片与推理等级**。可直接修复已保存的 Flash 模型表，无需业务空间 ID 或重新输入 Key。
 
 若旧版在 Mac 上提示“没有正确的访问权限”，请将新版完整解压到新文件夹，避免混用旧版脚本。
 
@@ -19,7 +19,7 @@ v1.1.2 提供 Windows 和 Mac 安装器，内置 **21 个模型配置**，支持
 
 ## Windows 版
 
-Windows 安装包 v1.1.2。内置目录包含 DeepSeek / Qwen / GLM / Kimi / MiniMax 的 **21 个模型配置**，其中 **13 个声明支持图片输入**；在线目录可从插件设置随时更新。
+Windows 安装包 v1.1.3。内置目录包含 DeepSeek / Qwen / GLM / Kimi / MiniMax 的 **21 个模型配置**，其中 **13 个声明支持图片输入**；在线目录可从插件设置随时更新。
 
 ## 安装与升级
 
@@ -35,12 +35,18 @@ Windows 安装包 v1.1.2。内置目录包含 DeepSeek / Qwen / GLM / Kimi / Min
 本包使用**中国内地（北京）**端点：
 `https://dashscope.aliyuncs.com/compatible-mode/v1`。请使用该地域可用的百炼 Key；国际站等其他地域需要相应的端点配置。模型权限、配额与费用由你的百炼账号决定。
 
+## Flash 图片输入
+
+普通版、1017 和 1214 均支持文字和图片。若出现“当前模型不支持图片”，请点击 **插件 → dsh-plugin-bailian → 配置 → 修复图片与推理等级**，确认当前会话选中百炼的对应型号，然后重新添加图片发送。已被替换为文字占位的历史图片需要重新发送。
+
+离线修复和更新目录都会为这三个型号补齐缺失、空白或仅有文字的输入声明，即使已有自定义推理档位也能修复。其他型号仍按各自的图片能力处理。[百炼模型能力说明](https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash)
+
 ## DeepSeek V4.1 Flash 推理等级
 
 普通版、1017 和 1214 支持 **Off（关闭）、Low（低）、High（高）、Max（最大）**。先选择模型，再从推理等级菜单选档。Harness 0.3.0-rc.2 在没有指定默认档位时会选择 Off，需要思考时请主动选 Low、High 或 Max。插件不会更改全局默认值。
 
 - **新安装**直接使用内置配置。
-- **升级后仍没有档位**时，点击插件配置中的 **补齐推理等级**。此操作只使用本机配置，会补充缺少的 1214，修复已知 Flash 条目的缺失档位，并为普通版旧默认组合 `off / high / max` 补上 `low`。自定义映射和显式 `reasoningEfforts: false` 会保留。重复点击不会重复添加。
+- **升级后仍没有档位**时，点击插件配置中的 **修复图片与推理等级**。此操作只使用本机配置，会补充缺少的 1214，修复已知 Flash 条目的缺失档位，并为普通版旧默认组合 `off / high / max` 补上 `low`。自定义映射和显式 `reasoningEfforts: false` 会保留。重复点击不会重复添加。
 - **更新模型目录**也会补齐上述档位。对于后续四位日期的 V4.1 Flash 快照，只有百炼直供的普通版通过 `equivalent_snapshot` 指向该快照、且快照同为百炼直供并声明 `Reasoning` 能力时，才继承四档。其他新型号保留原有设置或上游默认值。
 
 具体参数见[百炼 DeepSeek API](https://help.aliyun.com/zh/model-studio/deepseek-api)和[模型目录字段说明](https://help.aliyun.com/zh/model-studio/list-models)。
@@ -184,12 +190,12 @@ v1.1.0 在隔离的 Harness 0.3.0-rc.2 中实测设置按钮：成功导入官�
 - **模型没出现**：完全退出 Harness 后重开，确认正确 profile 的 `dsh.profile.bundles` 包含 `dsh-plugin-bailian`。
 - **MISSING_CREDENTIAL**：重跑安装器输入 Key；避免把凭据文件内容截图发给他人。
 - **凭据结构不受支持**：原文件不会被覆盖。保持原文件，使用 Harness 自带 YAML 解析器或先在其凭据管理中配置 Key；已有 Key 可用 `-NonInteractive` 只升级插件。
-- **图片被拒绝**：选择表中声明图片输入的模型；若上游仍拒绝，检查账号权限和模型能力。
+- **图片被拒绝**。使用 DeepSeek V4.1 Flash 时先按[图片输入说明](#flash-图片输入)修复配置。其他型号请核对模型能力和账号权限。
 - **401/403 / product is not activated**：核对 Key 所属地域、权限、配额和模型开通状态。
 
 ## 分享方式
 
-直接转发发行版 `dsh-plugin-bailian-v1.1.2.zip` 即可，让对方完整解压、双击安装并输入自己的 Key。ZIP 内含安装脚本、说明、许可证和测试报告。
+直接转发发行版 `dsh-plugin-bailian-v1.1.3.zip` 即可，让对方完整解压、双击安装并输入自己的 Key。ZIP 内含安装脚本、说明、许可证和测试报告。
 
 若仓库设为私有，GitHub Release 链接需要相应访问权限；转发不含 Key 的 ZIP 不要求接收方有 GitHub 账号。
 

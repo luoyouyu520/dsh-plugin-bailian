@@ -1,13 +1,13 @@
 # 阿里云百炼模型插件 · DeepSeek Harness（Mac 版）
 
-插件 **v1.1.2**，需要 **Harness 0.3.0-rc.2 或兼容的 0.3 版本**。Windows 和 Mac 共享 **21 个内置模型配置**，支持在插件设置中一键同步官方模型目录。零新增 npm 运行依赖。
+插件 **v1.1.3**，需要 **Harness 0.3.0-rc.2 或兼容的 0.3 版本**。Windows 和 Mac 共享 **21 个内置模型配置**，支持在插件设置中一键同步官方模型目录。零新增 npm 运行依赖。
 
 ## 安装与升级
 
 1. 先安装、启动过一次 DeepSeek Harness，再用 **Cmd+Q 完全退出**应用。
-2. 把 [v1.1.2 安装包](https://github.com/luoyouyu520/dsh-plugin-bailian/releases/download/v1.1.2/dsh-plugin-bailian-v1.1.2.zip) **完整解压到新文件夹**，进入 `dsh-plugin-bailian` 文件夹。
+2. 把 [v1.1.3 安装包](https://github.com/luoyouyu520/dsh-plugin-bailian/releases/download/v1.1.3/dsh-plugin-bailian-v1.1.3.zip) **完整解压到新文件夹**，进入 `dsh-plugin-bailian` 文件夹。
 3. 双击 **`install.command`**，粘贴你自己的阿里云百炼 API Key。终端输入不回显；已有凭据时直接回车即可保留。
-4. 重新打开 Harness。旧版用户如已保存模型列表，进入 **插件 → dsh-plugin-bailian → 配置 → 补齐推理等级**，无需联网或输入业务空间 ID。
+4. 重新打开 Harness。旧版用户如已保存模型列表，进入 **插件 → dsh-plugin-bailian → 配置 → 修复图片与推理等级**，无需联网或输入业务空间 ID。
 5. 在「阿里云百炼 (DashScope)」下选择 DeepSeek V4.1 Flash、1017 或 1214，再选 Off、Low、High 或 Max。未设默认档位时，Harness 0.3.0-rc.2 会选择 Off。
 
 也可以在终端进入解压目录后运行：
@@ -27,6 +27,10 @@ DSH_NODE="/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-
 本插件默认模型为 `dashscope / deepseek-v4.1-flash`。profile 自己的 `cordis.patch.yml` 优先级更高，已有默认模型覆盖配置会继续生效；安装器保留该文件。
 
 本包端点为 `https://dashscope.aliyuncs.com/compatible-mode/v1`，对应中国内地（北京）。请使用该地域可用的百炼 Key；其他地域需使用对应的端点。模型权限、配额和费用由百炼账号决定。
+
+## v1.1.3 更新
+
+修复 DeepSeek V4.1 Flash 普通版、1017 和 1214 已有推理档位时遗漏图片输入的问题。原「补齐推理等级」按钮更名为「修复图片与推理等级」，保留自定义档位。修复后请重新添加图片发送。
 
 ## v1.1.2 更新
 
@@ -121,7 +125,7 @@ npm test
 - **MISSING_CREDENTIAL**：重跑安装器输入 Key；避免把凭据文件内容截图发给他人。
 - **凭据结构不受支持**：保留原文件，使用 Harness 的凭据管理配置 Key，或在宿主可用的 `yaml` 模块下重跑；已有 Key 时可用 `--non-interactive` 仅升级插件。
 - **Another installer**：等待另一个安装器退出。若上次被强制终止，先核对 `<profile>/.bailian-install.lock/pid` 中的进程已退出，再移除这个锁目录并重试。
-- **图片被拒绝**：选择表中支持图片的模型，检查上游模型能力和账号权限。
+- **图片被拒绝**。先确认当前会话选择了支持图片的模型。Flash 用户可点击「修复图片与推理等级」，然后重新添加图片发送。
 - **401/403 / product is not activated**：核对 Key 所属地域、权限、配额和模型开通状态。
 
 ## 分享方式
@@ -129,7 +133,7 @@ npm test
 从 Git 仓库制作 ZIP 时，确认 `git ls-files -s install.command install.sh` 中两个脚本的模式都是 `100755`。提交改动后执行以下命令，保留脚本执行权限和 LF 换行。打包后在 Mac 上解压，运行 `./install.command --dry-run` 检查入口。
 
 ```bash
-git archive --format=zip --prefix=dsh-plugin-bailian/ -o dsh-plugin-bailian-v1.1.2.zip HEAD -- . ':!.gitignore' ':!.gitattributes'
+git archive --format=zip --prefix=dsh-plugin-bailian/ -o dsh-plugin-bailian-v1.1.3.zip HEAD -- . ':!.gitignore' ':!.gitattributes'
 ```
 
 转发不含 Key 的 Mac 发行 ZIP，让接收者完整解压、双击 `install.command` 并输入自己的 Key。不要直接压缩已安装的 profile 或含私人 Key 的工作目录。若仓库设为私有，GitHub 链接需要相应访问权限；单独转发 ZIP 不要求接收者有 GitHub 账号。
